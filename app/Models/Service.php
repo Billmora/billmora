@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Contracts\BrowseInterface;
 use App\Observers\ServiceObserver;
 use App\Services\Package\ProrataService;
+use App\Support\DocumentNumberGenerator;
 use App\Traits\BrowseTrait;
 use Billmora;
 use Carbon\Carbon;
@@ -69,46 +70,14 @@ class Service extends Model implements BrowseInterface
      */
     public static function generateServiceNumber(): string
     {
-        $format = Billmora::getGeneral('service_number_format');
-        $padding = (int) Billmora::getGeneral('service_number_padding');
-        $increment = (int) Billmora::getGeneral('service_number_increment');
-
-        return DB::transaction(function () use ($format, $padding, $increment) {
-            $lastService = static::whereNotNull('service_number')
-                ->orderBy('id', 'desc')
-                ->lockForUpdate()
-                ->first();
-
-            if ($lastService && preg_match_all('/(\d+)/', $lastService->service_number, $matches)) {
-                $lastNumber = (int) end($matches[1]);
-                $nextNumber = $lastNumber + $increment;
-            } else {
-                $nextNumber = $increment;
-            }
-
-            $paddedNumber = str_pad($nextNumber, $padding, '0', STR_PAD_LEFT);
-
-            $serviceNumber = str_replace(
-                ['{number}', '{day}', '{month}', '{year}'],
-                [
-                    $paddedNumber,
-                    date('d'),
-                    date('m'),
-                    date('Y'),
-                ],
-                $format
-            );
-
-            $counter = 0;
-            $originalNumber = $serviceNumber;
-            while (static::where('service_number', $serviceNumber)->exists()) {
-                $counter++;
-                $serviceNumber = $originalNumber . '-' . $counter;
-            }
-
-            return $serviceNumber;
-
-        }); 
+        return DocumentNumberGenerator::generate(
+            modelClass: static::class,
+            type: 'service',
+            column: 'service_number',
+            format: (string) Billmora::getGeneral('service_number_format', 'SRV-{number}'),
+            padding: (int) Billmora::getGeneral('service_number_padding', 4),
+            increment: (int) Billmora::getGeneral('service_number_increment', 1),
+        );
     }
 
     /**

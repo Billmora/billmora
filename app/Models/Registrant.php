@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Contracts\BrowseInterface;
 use App\Observers\RegistrantObserver;
+use App\Support\DocumentNumberGenerator;
 use App\Traits\BrowseTrait;
 use Billmora;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -48,45 +49,14 @@ class Registrant extends Model implements BrowseInterface
      */
     public static function generateRegistrantNumber(): string
     {
-        $format = Billmora::getGeneral('domain_number_format', 'DOM-{number}');
-        $padding = (int) Billmora::getGeneral('domain_number_padding', 4);
-        $increment = (int) Billmora::getGeneral('domain_number_increment', 1);
-
-        return DB::transaction(function () use ($format, $padding, $increment) {
-            $lastRegistrant = static::whereNotNull('registrant_number')
-                ->orderBy('id', 'desc')
-                ->lockForUpdate()
-                ->first();
-
-            if ($lastRegistrant && preg_match_all('/(\d+)/', $lastRegistrant->registrant_number, $matches)) {
-                $lastNumber = (int) end($matches[1]);
-                $nextNumber = $lastNumber + $increment;
-            } else {
-                $nextNumber = $increment;
-            }
-
-            $paddedNumber = str_pad($nextNumber, $padding, '0', STR_PAD_LEFT);
-
-            $registrantNumber = str_replace(
-                ['{number}', '{day}', '{month}', '{year}'],
-                [
-                    $paddedNumber,
-                    date('d'),
-                    date('m'),
-                    date('Y'),
-                ],
-                $format
-            );
-
-            $counter = 0;
-            $originalNumber = $registrantNumber;
-            while (static::where('registrant_number', $registrantNumber)->exists()) {
-                $counter++;
-                $registrantNumber = $originalNumber . '-' . $counter;
-            }
-
-            return $registrantNumber;
-        }); 
+        return DocumentNumberGenerator::generate(
+            modelClass: static::class,
+            type: 'registrant',
+            column: 'registrant_number',
+            format: (string) Billmora::getGeneral('domain_number_format', 'DOM-{number}'),
+            padding: (int) Billmora::getGeneral('domain_number_padding', 4),
+            increment: (int) Billmora::getGeneral('domain_number_increment', 1),
+        );
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Contracts\BrowseInterface;
 use App\Observers\OrderObserver;
+use App\Support\DocumentNumberGenerator;
 use App\Traits\BrowseTrait;
 use Billmora;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -65,46 +66,14 @@ class Order extends Model implements BrowseInterface
      */
     public static function generateOrderNumber(): string
     {
-        $format = Billmora::getGeneral('ordering_number_format');
-        $padding = (int) Billmora::getGeneral('ordering_number_padding');
-        $increment = (int) Billmora::getGeneral('ordering_number_increment');
-
-        return DB::transaction(function () use ($format, $padding, $increment) {
-            $lastOrder = static::whereNotNull('order_number')
-                ->orderBy('id', 'desc')
-                ->lockForUpdate()
-                ->first();
-
-            if ($lastOrder && preg_match_all('/(\d+)/', $lastOrder->order_number, $matches)) {
-                $lastNumber = (int) end($matches[1]);
-                $nextNumber = $lastNumber + $increment;
-            } else {
-                $nextNumber = $increment;
-            }
-
-            $paddedNumber = str_pad($nextNumber, $padding, '0', STR_PAD_LEFT);
-
-            $orderNumber = str_replace(
-                ['{number}', '{day}', '{month}', '{year}'],
-                [
-                    $paddedNumber,
-                    date('d'),
-                    date('m'),
-                    date('Y'),
-                ],
-                $format
-            );
-
-            $counter = 0;
-            $originalNumber = $orderNumber;
-            while (static::where('order_number', $orderNumber)->exists()) {
-                $counter++;
-                $orderNumber = $originalNumber . '-' . $counter;
-            }
-
-            return $orderNumber;
-
-        }); 
+        return DocumentNumberGenerator::generate(
+            modelClass: static::class,
+            type: 'order',
+            column: 'order_number',
+            format: (string) Billmora::getGeneral('ordering_number_format', 'ORD-{number}'),
+            padding: (int) Billmora::getGeneral('ordering_number_padding', 4),
+            increment: (int) Billmora::getGeneral('ordering_number_increment', 1),
+        );
     }
 
     /**

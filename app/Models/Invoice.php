@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Contracts\BrowseInterface;
 use App\Observers\InvoiceObserver;
+use App\Support\DocumentNumberGenerator;
 use App\Traits\BrowseTrait;
 use Billmora;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -64,47 +65,14 @@ class Invoice extends Model implements BrowseInterface
      */
     public static function generateInvoiceNumber(): string
     {
-        $format = Billmora::getGeneral('invoice_number_format');
-        $padding = (int) Billmora::getGeneral('invoice_number_padding');
-        $increment = (int) Billmora::getGeneral('invoice_number_increment');
-
-        return DB::transaction(function () use ($format, $padding, $increment) {
-
-            $lastInvoice = static::whereNotNull('invoice_number')
-                ->orderBy('id', 'desc')
-                ->lockForUpdate()
-                ->first();
-
-            if ($lastInvoice && preg_match_all('/(\d+)/', $lastInvoice->invoice_number, $matches)) {
-                $lastNumber = (int) end($matches[1]);
-                $nextNumber = $lastNumber + $increment;
-            } else {
-                $nextNumber = $increment;
-            }
-
-            $paddedNumber = str_pad($nextNumber, $padding, '0', STR_PAD_LEFT);
-
-            $invoiceNumber = str_replace(
-                ['{number}', '{day}', '{month}', '{year}'],
-                [
-                    $paddedNumber,
-                    date('d'),
-                    date('m'),
-                    date('Y'),
-                ],
-                $format
-            );
-
-            $counter = 0;
-            $originalNumber = $invoiceNumber;
-            while (static::where('invoice_number', $invoiceNumber)->exists()) {
-                $counter++;
-                $invoiceNumber = $originalNumber . '-' . $counter;
-            }
-
-            return $invoiceNumber;
-
-        }); 
+        return DocumentNumberGenerator::generate(
+            modelClass: static::class,
+            type: 'invoice',
+            column: 'invoice_number',
+            format: (string) Billmora::getGeneral('invoice_number_format', 'INV-{number}'),
+            padding: (int) Billmora::getGeneral('invoice_number_padding', 4),
+            increment: (int) Billmora::getGeneral('invoice_number_increment', 1),
+        );
     }
 
     /**
