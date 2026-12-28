@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Contracts\Registrar\ValidatesBeforeCart;
 use App\Models\Registrant;
 use App\Models\Tld;
 use App\Exceptions\RegistrarException;
+use App\Support\DomainCheckoutContext;
 
 class RegistrarService
 {
@@ -92,8 +94,13 @@ class RegistrarService
     {
         [$plugin] = $this->bootPluginForTld($tld);
 
-        if (method_exists($plugin, 'validateBeforeCart')) {
-            return $plugin->validateBeforeCart($domain, $type, $eppCode);
+        if ($plugin instanceof ValidatesBeforeCart) {
+            return $plugin->validateBeforeCart(new DomainCheckoutContext(
+                tld: $tld,
+                domain: $domain,
+                type: $type,
+                eppCode: $eppCode,
+            ));
         }
 
         return null;

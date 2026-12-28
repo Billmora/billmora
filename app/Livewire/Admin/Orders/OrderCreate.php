@@ -9,6 +9,7 @@ use App\Models\Tld;
 use App\Models\User;
 use App\Services\Package\PricingService;
 use App\Services\PluginManager;
+use App\Support\ServiceCheckoutContext;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 
@@ -242,10 +243,13 @@ class OrderCreate extends Component
         if (!$package || !$package->plugin) return [];
 
         $instance = $this->pluginManager->bootInstance($package->plugin);
+        if (!$instance || !method_exists($instance, 'getCheckoutSchema')) {
+            return [];
+        }
 
-        return ($instance && method_exists($instance, 'getCheckoutSchema'))
-            ? ($instance->getCheckoutSchema() ?: [])
-            : [];
+        $context = ServiceCheckoutContext::from(package: $package);
+
+        return $instance->getCheckoutSchema($context) ?: [];
     }
 
     /**

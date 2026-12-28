@@ -3,6 +3,7 @@
 namespace Plugins\Provisionings\DirectAdmin;
 
 use App\Support\AbstractPlugin;
+use App\Support\ServiceCheckoutContext;
 use App\Contracts\ProvisioningInterface;
 use App\Models\Service;
 use App\Exceptions\ProvisioningException;
@@ -75,7 +76,7 @@ class DirectAdminProvisioning extends AbstractPlugin implements ProvisioningInte
         ];
     }
 
-    public function getCheckoutSchema(): array
+    public function getCheckoutSchema(ServiceCheckoutContext $context): array
     {
         return [
             'domain' => [

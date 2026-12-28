@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Service;
 use App\Models\VariantOption;
 use App\Services\PluginManager;
+use App\Support\ServiceCheckoutContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -76,7 +77,8 @@ class ServicesController extends Controller
                 }
 
                 if (method_exists($plugin, 'getCheckoutSchema')) {
-                    $schema = $plugin->getCheckoutSchema();
+                    $context = ServiceCheckoutContext::from(service: $service);
+                    $schema = $plugin->getCheckoutSchema($context);
                     
                     $schemaFields = isset($schema['fields']) && is_array($schema['fields']) 
                         ? $schema['fields'] 

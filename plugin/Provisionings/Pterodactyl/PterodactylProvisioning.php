@@ -3,6 +3,7 @@
 namespace Plugins\Provisionings\Pterodactyl;
 
 use App\Support\AbstractPlugin;
+use App\Support\ServiceCheckoutContext;
 use App\Contracts\ProvisioningInterface;
 use App\Models\Service;
 use App\Exceptions\ProvisioningException;
@@ -151,7 +152,7 @@ class PterodactylProvisioning extends AbstractPlugin implements ProvisioningInte
         ];
     }
 
-    public function getCheckoutSchema(): array
+    public function getCheckoutSchema(ServiceCheckoutContext $context): array
     {
         return [
             'server_name' => [

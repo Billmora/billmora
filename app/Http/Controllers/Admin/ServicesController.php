@@ -13,6 +13,7 @@ use App\Models\VariantOption;
 use App\Services\Package\OrderValidationService;
 use App\Services\Package\PricingService;
 use App\Services\PluginManager;
+use App\Support\ServiceCheckoutContext;
 use App\Traits\AuditsSystem;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -198,7 +199,12 @@ class ServicesController extends Controller
         if ($package->plugin) {
             $instance = $pluginManager->bootInstance($package->plugin);
             if ($instance && method_exists($instance, 'getCheckoutSchema')) {
-                $schema = $instance->getCheckoutSchema();
+                $context = ServiceCheckoutContext::from(
+                    package: $package,
+                    variantSelections: $variantSelections,
+                    service: $service,
+                );
+                $schema = $instance->getCheckoutSchema($context);
                 if (!empty($schema)) {
                     $configRules = [];
                     $configAttributes = [];

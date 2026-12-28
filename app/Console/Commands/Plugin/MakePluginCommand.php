@@ -134,6 +134,7 @@ class MakePluginCommand extends Command
 namespace {$namespace};
 
 use App\Support\AbstractPlugin;
+use App\Support\ServiceCheckoutContext;
 use App\Contracts\ProvisioningInterface;
 use App\Models\Service;
 
@@ -153,7 +154,7 @@ class {$className} extends AbstractPlugin implements ProvisioningInterface
         ];
     }
 
-    public function getCheckoutSchema(): array
+    public function getCheckoutSchema(ServiceCheckoutContext \$context): array
     {
         return [
             // 'hostname' => ['label' => 'Hostname', 'type' => 'text', 'rules' => 'required'],

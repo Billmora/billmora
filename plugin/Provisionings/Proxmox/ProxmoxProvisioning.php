@@ -2,14 +2,16 @@
 
 namespace Plugins\Provisionings\Proxmox;
 
+use App\Contracts\Provisioning\ValidatesBeforeCart;
 use App\Contracts\ProvisioningInterface;
 use App\Exceptions\ProvisioningException;
 use App\Models\Service;
 use App\Support\AbstractPlugin;
+use App\Support\ServiceCheckoutContext;
 use Illuminate\Support\Facades\Http;
 use Plugins\Provisionings\Proxmox\Jobs\ProxmoxSetupJob;
 
-class ProxmoxProvisioning extends AbstractPlugin implements ProvisioningInterface
+class ProxmoxProvisioning extends AbstractPlugin implements ProvisioningInterface, ValidatesBeforeCart
 {
     private function _url(string $path): string
     {
@@ -396,7 +398,7 @@ class ProxmoxProvisioning extends AbstractPlugin implements ProvisioningInterfac
     /**
      * {@inheritdoc}
      */
-    public function getCheckoutSchema(): array
+    public function getCheckoutSchema(ServiceCheckoutContext $context): array
     {
         return [
             'root_password' => [
@@ -422,7 +424,7 @@ class ProxmoxProvisioning extends AbstractPlugin implements ProvisioningInterfac
         ];
     }
 
-    public function validateBeforeCart(array $configuration, array $fields): ?string
+    public function validateBeforeCart(ServiceCheckoutContext $context): ?string
     {
         $hasFreeIp = \Plugins\Provisionings\Proxmox\Models\ProxmoxIpAddress::whereHas('pool', function($q) {
             $q->where('plugin_id', $this->pluginModel->id)->where('is_active', true);

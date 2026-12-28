@@ -6,6 +6,7 @@ use App\Models\Package;
 use App\Models\PackagePrice;
 use App\Services\Package\PricingService;
 use App\Services\PluginManager;
+use App\Support\ServiceCheckoutContext;
 use Illuminate\Support\Facades\Session;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
@@ -191,9 +192,16 @@ class PackageCheckout extends Component
         if (!$this->package->plugin) return [];
 
         $instance = $this->pluginManager->bootInstance($this->package->plugin);
-        return ($instance && method_exists($instance, 'getCheckoutSchema')) 
-            ? ($instance->getCheckoutSchema() ?: []) 
-            : [];
+        if (!$instance || !method_exists($instance, 'getCheckoutSchema')) {
+            return [];
+        }
+
+        $context = ServiceCheckoutContext::from(
+            package: $this->package,
+            variantSelections: $this->variantSelections,
+        );
+
+        return $instance->getCheckoutSchema($context) ?: [];
     }
 
     /**

@@ -7,6 +7,7 @@ use App\Models\Package;
 use App\Models\Service;
 use App\Services\Package\PricingService;
 use App\Services\PluginManager;
+use App\Support\ServiceCheckoutContext;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 
@@ -159,10 +160,16 @@ class ServiceEdit extends Component
         if (!$this->selectedPackageModel || !$this->selectedPackageModel->plugin) return [];
 
         $instance = $this->pluginManager->bootInstance($this->selectedPackageModel->plugin);
-        
-        return ($instance && method_exists($instance, 'getCheckoutSchema')) 
-            ? ($instance->getCheckoutSchema() ?: []) 
-            : [];
+        if (!$instance || !method_exists($instance, 'getCheckoutSchema')) {
+            return [];
+        }
+
+        $context = ServiceCheckoutContext::from(
+            package: $this->selectedPackageModel,
+            service: $this->service,
+        );
+
+        return $instance->getCheckoutSchema($context) ?: [];
     }
 
     /**

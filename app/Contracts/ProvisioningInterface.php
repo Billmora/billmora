@@ -3,6 +3,7 @@
 namespace App\Contracts;
 
 use App\Models\Service;
+use App\Support\ServiceCheckoutContext;
 
 interface ProvisioningInterface extends PluginInterface
 {
@@ -16,9 +17,10 @@ interface ProvisioningInterface extends PluginInterface
     /**
      * Get checkout form schema for service configuration fields.
      *
+     * @param  \App\Support\ServiceCheckoutContext  $context
      * @return array<string, mixed>
      */
-    public function getCheckoutSchema(): array;
+    public function getCheckoutSchema(ServiceCheckoutContext $context): array;
 
     /**
      * Test connection to provisioning provider with given configuration.

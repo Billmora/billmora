@@ -14,6 +14,7 @@ use App\Services\Package\PricingService;
 use App\Services\Package\Admin\OrderService;
 use App\Services\Package\OrderValidationService;
 use App\Services\PluginManager;
+use App\Support\ServiceCheckoutContext;
 use App\Traits\AuditsSystem;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -202,7 +203,11 @@ class OrdersController extends Controller
                 if ($package->plugin) {
                     $instance = $pluginManager->bootInstance($package->plugin);
                     if ($instance && method_exists($instance, 'getCheckoutSchema')) {
-                        $schema = $instance->getCheckoutSchema();
+                        $context = ServiceCheckoutContext::from(
+                            package: $package,
+                            variantSelections: $variantSelections,
+                        );
+                        $schema = $instance->getCheckoutSchema($context);
                         if (!empty($schema)) {
                             $configRules = [];
                             $configAttributes = [];

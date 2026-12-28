@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Client\Checkout;
 
+use App\Contracts\Provisioning\ValidatesBeforeCart;
 use App\Http\Controllers\Controller;
 use App\Models\PackagePrice;
 use App\Models\VariantOption;
@@ -9,6 +10,7 @@ use App\Services\Checkout\CartService;
 use App\Services\Package\PricingService;
 use App\Services\Package\OrderValidationService;
 use App\Services\PluginManager;
+use App\Support\ServiceCheckoutContext;
 use Billmora;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -204,10 +206,16 @@ class CartController extends Controller
         }
 
         $configuration = [];
+        $pluginInstance = null;
+        $checkoutContext = ServiceCheckoutContext::from(
+            package: $packagePrice->package,
+            variantSelections: $variantSelections,
+        );
+
         if ($packagePrice->package->plugin) {
-            $instance = $pluginManager->bootInstance($packagePrice->package->plugin);
-            if ($instance && method_exists($instance, 'getCheckoutSchema')) {
-                $schema = $instance->getCheckoutSchema();
+            $pluginInstance = $pluginManager->bootInstance($packagePrice->package->plugin);
+            if ($pluginInstance && method_exists($pluginInstance, 'getCheckoutSchema')) {
+                $schema = $pluginInstance->getCheckoutSchema($checkoutContext);
                 if (!empty($schema)) {
                     $configRules = [];
                     $configAttributes = [];
@@ -311,17 +319,16 @@ class CartController extends Controller
         }
 
         // Run optional plugin pre-cart validation hook
-        if ($packagePrice->package->plugin) {
-            $instance = $pluginManager->bootInstance($packagePrice->package->plugin);
-            if ($instance && method_exists($instance, 'validateBeforeCart')) {
-                try {
-                    $error = $instance->validateBeforeCart($configuration, $fields);
-                    if ($error !== null) {
-                        return redirect()->back()->with('error', $error);
-                    }
-                } catch (\Exception $e) {
-                    return redirect()->back()->with('error', __('client/checkout.validation_unavailable'));
+        if ($pluginInstance instanceof ValidatesBeforeCart) {
+            try {
+                $error = $pluginInstance->validateBeforeCart(
+                    $checkoutContext->withInput($configuration, $fields)
+                );
+                if ($error !== null) {
+                    return redirect()->back()->with('error', $error);
                 }
+            } catch (\Exception $e) {
+                return redirect()->back()->with('error', __('client/checkout.validation_unavailable'));
             }
         }
 
