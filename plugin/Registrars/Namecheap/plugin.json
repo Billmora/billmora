@@ -1,0 +1,8 @@
+{
+    "name": "Namecheap",
+    "provider": "Namecheap",
+    "type": "registrar",
+    "version": "1.0.0",
+    "description": "Register, transfer, renew, and manage domains via the official Namecheap API.",
+    "author": "Billmora Team"
+}
