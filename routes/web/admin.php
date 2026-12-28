@@ -233,7 +233,7 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', '2fa', 'admin']], fu
         Route::post('/{variant}/options/create', [Admin\Variants\OptionController::class, 'store'])->name('admin.variants.options.store');
         Route::get('/{variant}/options/{option}/edit', [Admin\Variants\OptionController::class, 'edit'])->name('admin.variants.options.edit');
         Route::put('/{variant}/options/{option}/edit', [Admin\Variants\OptionController::class, 'update'])->name('admin.variants.options.update');
-        Route::delete('/{variant}/{option}', [Admin\Variants\OptionController::class, 'destroy'])->name('admin.variants.options.destroy');
+        Route::delete('/{variant}/options/{option}', [Admin\Variants\OptionController::class, 'destroy'])->name('admin.variants.options.destroy');
     });
 
     /**
@@ -333,12 +333,12 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', '2fa', 'admin']], fu
      * Prefix: /admin/modules
      */
     Route::group(['prefix' => 'modules'], function () {
-        Route::get('/', [Admin\ModulesControler::class, 'index'])->name('admin.modules');
-        Route::get('/create', [Admin\ModulesControler::class, 'create'])->name('admin.modules.create');
-        Route::post('/create', [Admin\ModulesControler::class, 'store'])->name('admin.modules.store');
-        Route::get('/{module}/edit', [Admin\ModulesControler::class, 'edit'])->name('admin.modules.edit');
-        Route::put('/{module}/edit', [Admin\ModulesControler::class, 'update'])->name('admin.modules.update');
-        Route::delete('/{module}', [Admin\ModulesControler::class, 'destroy'])->name('admin.modules.destroy');
+        Route::get('/', [Admin\ModulesController::class, 'index'])->name('admin.modules');
+        Route::get('/create', [Admin\ModulesController::class, 'create'])->name('admin.modules.create');
+        Route::post('/create', [Admin\ModulesController::class, 'store'])->name('admin.modules.store');
+        Route::get('/{module}/edit', [Admin\ModulesController::class, 'edit'])->name('admin.modules.edit');
+        Route::put('/{module}/edit', [Admin\ModulesController::class, 'update'])->name('admin.modules.update');
+        Route::delete('/{module}', [Admin\ModulesController::class, 'destroy'])->name('admin.modules.destroy');
     });
 
     /**
@@ -386,7 +386,7 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', '2fa', 'admin']], fu
             Route::post('/test', [Settings\Mail\MailerController::class, 'test'])->name('admin.settings.mail.mailer.test');
             Route::get('/notification', [Settings\Mail\NotificationController::class, 'index'])->name('admin.settings.mail.notification');
             Route::get('/notification/{notification}/edit', [Settings\Mail\NotificationController::class, 'edit'])->name('admin.settings.mail.notification.edit');
-            Route::put('/notification/{notification}/edit', [Settings\Mail\NotificationController::class, 'update'])->name('admin.settings.mail.update');
+            Route::put('/notification/{notification}/edit', [Settings\Mail\NotificationController::class, 'update'])->name('admin.settings.mail.notification.update');
         });
 
         /**

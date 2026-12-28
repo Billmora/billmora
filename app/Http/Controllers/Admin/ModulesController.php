@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Spatie\Permission\Models\Permission;
 
-class ModulesControler extends Controller
+class ModulesController extends Controller
 {
     use AuditsSystem;
 
