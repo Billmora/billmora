@@ -61,7 +61,7 @@ class RenewOnInvoicePaid implements ShouldQueue
                 }
 
                 if ($wasSuspended) {
-                    if ($plugin) {
+                    if ($plugin && method_exists($plugin, 'unsuspend')) {
                         $plugin->unsuspend($registrant);
                     }
                     
