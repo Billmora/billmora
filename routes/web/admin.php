@@ -272,6 +272,8 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', '2fa', 'admin']], fu
      */
     Route::group(['prefix' => 'tlds'], function () {
         Route::get('/', [Admin\TldsController::class, 'index'])->name('admin.tlds');
+        Route::get('/sync-pricing', [Admin\Tlds\PricingSyncController::class, 'index'])->name('admin.tlds.sync');
+        Route::post('/sync-pricing', [Admin\Tlds\PricingSyncController::class, 'store'])->name('admin.tlds.sync.store');
         Route::get('/create', [Admin\TldsController::class, 'create'])->name('admin.tlds.create');
         Route::post('/create', [Admin\TldsController::class, 'store'])->name('admin.tlds.store');
         Route::get('/{tld}/edit', [Admin\TldsController::class, 'edit'])->name('admin.tlds.edit');

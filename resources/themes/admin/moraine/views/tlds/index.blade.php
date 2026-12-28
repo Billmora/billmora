@@ -19,13 +19,22 @@
                     </div>
                 </form>
             </div>
-            @can('tlds.create')
-                <a href="{{ route('admin.tlds.create') }}"
-                    class="flex gap-1 items-center bg-billmora-primary-500 hover:bg-billmora-primary-600 px-3 py-2 ml-auto text-white rounded-lg transition-colors ease-in-out duration-150 cursor-pointer">
-                    <x-lucide-plus class="w-auto h-5" />
-                    {{ __('common.create') }}
-                </a>
-            @endcan
+            <div class="flex gap-2 items-center ml-auto">
+                @can('tlds.update')
+                    <a href="{{ route('admin.tlds.sync') }}"
+                        class="flex gap-1 items-center bg-billmora-neutral-50 border-2 border-billmora-primary-500 hover:bg-billmora-primary-600 px-3 py-2 text-billmora-primary-500 hover:text-white rounded-lg transition-colors ease-in-out duration-150 cursor-pointer">
+                        <x-lucide-refresh-cw class="w-auto h-4" />
+                        {{ __('admin/tlds.sync.button') }}
+                    </a>
+                @endcan
+                @can('tlds.create')
+                    <a href="{{ route('admin.tlds.create') }}"
+                        class="flex gap-1 items-center bg-billmora-primary-500 hover:bg-billmora-primary-600 px-3 py-2 text-white rounded-lg transition-colors ease-in-out duration-150 cursor-pointer">
+                        <x-lucide-plus class="w-auto h-5" />
+                        {{ __('common.create') }}
+                    </a>
+                @endcan
+            </div>
         </div>
         <div class="overflow-x-auto" data-sortable-wrapper>
             <div class="min-w-full inline-block align-middle">
