@@ -28,17 +28,17 @@
     ]" active="{{ request()->url() }}" />
 
     <div class="flex gap-2">
-        <a href="{{ route('admin.modules.affiliate.withdrawals') }}" class="px-3 py-1.5 text-sm font-semibold rounded-lg {{ !request('status') ? 'bg-billmora-primary-500 text-white' : 'bg-billmora-2 text-slate-600 hover:bg-billmora-primary-500 hover:text-white' }} transition-colors duration-150">All</a>
-        <a href="{{ route('admin.modules.affiliate.withdrawals', ['status' => 'pending']) }}" class="px-3 py-1.5 text-sm font-semibold rounded-lg {{ request('status') === 'pending' ? 'bg-billmora-primary-500 text-white' : 'bg-billmora-2 text-slate-600 hover:bg-billmora-primary-500 hover:text-white' }} transition-colors duration-150">Pending</a>
-        <a href="{{ route('admin.modules.affiliate.withdrawals', ['status' => 'approved']) }}" class="px-3 py-1.5 text-sm font-semibold rounded-lg {{ request('status') === 'approved' ? 'bg-billmora-primary-500 text-white' : 'bg-billmora-2 text-slate-600 hover:bg-billmora-primary-500 hover:text-white' }} transition-colors duration-150">Approved</a>
-        <a href="{{ route('admin.modules.affiliate.withdrawals', ['status' => 'rejected']) }}" class="px-3 py-1.5 text-sm font-semibold rounded-lg {{ request('status') === 'rejected' ? 'bg-billmora-primary-500 text-white' : 'bg-billmora-2 text-slate-600 hover:bg-billmora-primary-500 hover:text-white' }} transition-colors duration-150">Rejected</a>
+        <a href="{{ route('admin.modules.affiliate.withdrawals') }}" class="px-3 py-1.5 text-sm font-semibold rounded-lg {{ !request('status') ? 'bg-billmora-primary-500 text-white' : 'bg-billmora-neutral-100 text-slate-600 hover:bg-billmora-primary-500 hover:text-white' }} transition-colors duration-150">All</a>
+        <a href="{{ route('admin.modules.affiliate.withdrawals', ['status' => 'pending']) }}" class="px-3 py-1.5 text-sm font-semibold rounded-lg {{ request('status') === 'pending' ? 'bg-billmora-primary-500 text-white' : 'bg-billmora-neutral-100 text-slate-600 hover:bg-billmora-primary-500 hover:text-white' }} transition-colors duration-150">Pending</a>
+        <a href="{{ route('admin.modules.affiliate.withdrawals', ['status' => 'approved']) }}" class="px-3 py-1.5 text-sm font-semibold rounded-lg {{ request('status') === 'approved' ? 'bg-billmora-primary-500 text-white' : 'bg-billmora-neutral-100 text-slate-600 hover:bg-billmora-primary-500 hover:text-white' }} transition-colors duration-150">Approved</a>
+        <a href="{{ route('admin.modules.affiliate.withdrawals', ['status' => 'rejected']) }}" class="px-3 py-1.5 text-sm font-semibold rounded-lg {{ request('status') === 'rejected' ? 'bg-billmora-primary-500 text-white' : 'bg-billmora-neutral-100 text-slate-600 hover:bg-billmora-primary-500 hover:text-white' }} transition-colors duration-150">Rejected</a>
     </div>
 
     <div class="overflow-x-auto">
         <div class="min-w-full inline-block align-middle">
-            <div class="border-2 border-billmora-2 rounded-2xl overflow-hidden">
-                <table class="min-w-full divide-y divide-billmora-2">
-                    <thead class="bg-billmora-2">
+            <div class="border-2 border-billmora-neutral-100 rounded-2xl overflow-hidden">
+                <table class="min-w-full divide-y divide-billmora-neutral-100">
+                    <thead class="bg-billmora-neutral-100">
                         <tr>
                             <th scope="col" class="px-6 py-4 text-start text-xs font-semibold text-slate-500 uppercase">Affiliate</th>
                             <th scope="col" class="px-6 py-4 text-start text-xs font-semibold text-slate-500 uppercase">Amount</th>
@@ -49,7 +49,7 @@
                             <th scope="col" class="px-6 py-4 text-end text-xs font-semibold text-slate-500 uppercase">{{ __('common.action') }}</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y-2 divide-billmora-2 bg-white">
+                    <tbody class="divide-y-2 divide-billmora-neutral-100 bg-white">
                         @forelse ($withdrawals as $withdrawal)
                         <tr>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-800">{{ $withdrawal->member->user->email ?? '-' }}</td>

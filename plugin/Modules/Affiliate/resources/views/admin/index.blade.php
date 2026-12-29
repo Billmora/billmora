@@ -28,7 +28,7 @@
     ]" active="{{ request()->url() }}" />
 
     <div class="grid grid-cols-none md:grid-cols-2 lg:grid-cols-4 gap-5">
-        <div class="flex items-center gap-4 bg-white p-6 border-2 border-billmora-2 rounded-2xl">
+        <div class="flex items-center gap-4 bg-white p-6 border-2 border-billmora-neutral-100 rounded-2xl">
             <div class="bg-blue-200 p-3 text-blue-500 rounded-full">
                 <x-lucide-users class="w-auto h-10" />
             </div>
@@ -38,7 +38,7 @@
                 <span class="text-sm text-slate-400 ml-1">({{ $activeMembers }} active)</span>
             </div>
         </div>
-        <div class="flex items-center gap-4 bg-white p-6 border-2 border-billmora-2 rounded-2xl">
+        <div class="flex items-center gap-4 bg-white p-6 border-2 border-billmora-neutral-100 rounded-2xl">
             <div class="bg-green-200 p-3 text-green-500 rounded-full">
                 <x-lucide-user-plus class="w-auto h-10" />
             </div>
@@ -48,7 +48,7 @@
                 <span class="text-sm text-slate-400 ml-1">({{ $convertedReferrals }} converted)</span>
             </div>
         </div>
-        <div class="flex items-center gap-4 bg-white p-6 border-2 border-billmora-2 rounded-2xl">
+        <div class="flex items-center gap-4 bg-white p-6 border-2 border-billmora-neutral-100 rounded-2xl">
             <div class="bg-violet-200 p-3 text-violet-500 rounded-full">
                 <x-lucide-coins class="w-auto h-10" />
             </div>
@@ -58,7 +58,7 @@
                 <span class="text-sm text-slate-400 ml-1">({{ $pendingCommissions }} pending)</span>
             </div>
         </div>
-        <div class="flex items-center gap-4 bg-white p-6 border-2 border-billmora-2 rounded-2xl">
+        <div class="flex items-center gap-4 bg-white p-6 border-2 border-billmora-neutral-100 rounded-2xl">
             <div class="bg-amber-200 p-3 text-amber-500 rounded-full">
                 <x-lucide-wallet class="w-auto h-10" />
             </div>

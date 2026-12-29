@@ -9,7 +9,7 @@
         <p class="text-slate-500 text-sm">Earn commissions by referring new customers to our services.</p>
     </div>
 
-    <div class="bg-billmora-bg border-2 border-billmora-2 rounded-2xl p-12 flex flex-col items-center justify-center text-center gap-5">
+    <div class="bg-white border-2 border-billmora-neutral-100 rounded-2xl p-12 flex flex-col items-center justify-center text-center gap-5">
         <div class="bg-billmora-primary-500/10 p-5 rounded-full text-billmora-primary-500">
             <x-lucide-handshake class="w-12 h-12" />
         </div>
