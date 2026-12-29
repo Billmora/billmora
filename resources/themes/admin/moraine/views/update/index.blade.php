@@ -142,7 +142,7 @@
                 <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-5 overflow-x-auto break-words">
                     <div class="text-sm text-slate-600 leading-relaxed [&_p]:mb-3 [&_p:last-child]:mb-0 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-3 [&_li]:mb-1 [&_h1]:font-bold [&_h1]:text-slate-800 [&_h1]:text-lg [&_h1]:mb-2 [&_h1]:mt-4 [&_h1:first-child]:mt-0 [&_h2]:font-bold [&_h2]:text-slate-800 [&_h2]:text-base [&_h2]:mb-2 [&_h2]:mt-4 [&_h2:first-child]:mt-0 [&_h3]:font-bold [&_h3]:text-slate-800 [&_h3]:mb-2 [&_h3]:mt-4 [&_h3:first-child]:mt-0 [&_a]:text-indigo-600 [&_a]:underline hover:[&_a]:text-indigo-700 [&_code]:bg-slate-200 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded-md [&_code]:text-xs [&_code]:font-mono [&_strong]:font-bold [&_strong]:text-slate-700">
                         @if($release['body'])
-                            {!! Str::markdown($release['body']) !!}
+                            {!! Str::markdown($release['body'], ['html_input' => 'strip', 'allow_unsafe_links' => false]) !!}
                         @else
                             <p class="text-slate-400 italic">{{ __('admin/update.release.no_notes') }}</p>
                         @endif

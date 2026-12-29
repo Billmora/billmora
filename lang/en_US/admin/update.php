@@ -36,6 +36,7 @@ return [
             'composer' => 'Composer',
             'disk_space' => 'Available Disk Space',
             'writable' => 'Application Directory',
+            'proc_open' => 'Background Process (proc_open)',
         ],
         'values' => [
             'enabled' => 'Enabled',
@@ -87,6 +88,8 @@ return [
         'cleanup_complete' => 'Cleanup complete.',
         'completed' => 'Update to v:version completed successfully!',
         'error' => 'Error: :message',
+        'rollback_started' => 'Rolling back modified files...',
+        'rollback_complete' => 'Rollback completed.',
         'maintenance_disabled_after_error' => 'Maintenance mode disabled after error.',
     ],
 
@@ -95,14 +98,21 @@ return [
     'update_success' => 'Successfully updated to v:version!',
     'update_failed' => 'Update failed. Maintenance mode has been disabled. Please check the logs above.',
     'update_already_running' => 'An update is already in progress.',
+    'spawn_failed' => 'Failed to start the background update process. Please verify that proc_open is enabled and check storage/logs/laravel.log.',
     'back_to_update' => 'Back to Update Page',
 
     'progress' => [
         'running' => 'In Progress',
         'completed' => 'Completed',
         'failed' => 'Failed',
+        'stale' => 'Unresponsive',
         'log_title' => 'Update Log',
         'log_description' => 'Real-time update process output.',
+        'step_label' => 'Step :current / :total',
+        'copy_log' => 'Copy Log',
+        'copied' => 'Copied',
+        'reload' => 'Reload',
+        'dismiss' => 'Dismiss',
         'waiting' => 'Waiting for update process to start...',
         'success_title' => 'Update Successful',
         'success_message' => 'The system has been successfully updated to v:version.',
