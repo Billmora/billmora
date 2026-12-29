@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 class UsersController extends Controller
 {
@@ -18,13 +20,17 @@ class UsersController extends Controller
      */
     public function index(Request $request)
     {
+        $perPage = min(max((int) $request->input('per_page', 15), 1), 100);
+
         $users = User::query()
-            ->when($request->search, fn($q, $search) => $q->where('email', 'like', "%{$search}%")
-                ->orWhere('first_name', 'like', "%{$search}%")
-                ->orWhere('last_name', 'like', "%{$search}%"))
+            ->when($request->search, fn($q, $search) => $q->where(function ($sub) use ($search) {
+                $sub->where('email', 'like', "%{$search}%")
+                    ->orWhere('first_name', 'like', "%{$search}%")
+                    ->orWhere('last_name', 'like', "%{$search}%");
+            }))
             ->when($request->status, fn($q, $status) => $q->where('status', $status))
             ->latest()
-            ->paginate($request->input('per_page', 15));
+            ->paginate($perPage);
 
         return UserResource::collection($users);
     }
@@ -48,14 +54,17 @@ class UsersController extends Controller
      */
     public function store(Request $request)
     {
+        $allowedLanguages = collect(File::directories(base_path('lang')))
+            ->map(fn ($path) => basename($path))
+            ->toArray();
+
         $validated = $request->validate([
             'first_name' => ['required', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8'],
-            'status' => ['nullable', 'string', 'in:active,suspended,closed'],
-            'currency' => ['nullable', 'string', 'max:10'],
-            'language' => ['nullable', 'string', 'max:10'],
+            'status' => ['nullable', 'string', 'in:active,inactive,suspended,closed'],
+            'language' => ['nullable', 'string', Rule::in($allowedLanguages)],
         ]);
 
         $validated['password'] = Hash::make($validated['password']);
@@ -76,14 +85,17 @@ class UsersController extends Controller
      */
     public function update(Request $request, User $user)
     {
+        $allowedLanguages = collect(File::directories(base_path('lang')))
+            ->map(fn ($path) => basename($path))
+            ->toArray();
+
         $validated = $request->validate([
             'first_name' => ['sometimes', 'string', 'max:255'],
             'last_name' => ['sometimes', 'string', 'max:255'],
             'email' => ['sometimes', 'email', 'unique:users,email,' . $user->id],
             'password' => ['sometimes', 'string', 'min:8'],
-            'status' => ['sometimes', 'string', 'in:active,suspended,closed'],
-            'currency' => ['sometimes', 'string', 'max:10'],
-            'language' => ['sometimes', 'string', 'max:10'],
+            'status' => ['sometimes', 'string', 'in:active,inactive,suspended,closed'],
+            'language' => ['sometimes', 'string', Rule::in($allowedLanguages)],
         ]);
 
         if (isset($validated['password'])) {

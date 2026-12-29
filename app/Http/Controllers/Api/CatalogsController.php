@@ -17,11 +17,13 @@ class CatalogsController extends Controller
      */
     public function index(Request $request)
     {
+        $perPage = min(max((int) $request->input('per_page', 15), 1), 100);
+
         $catalogs = Catalog::query()
             ->when($request->status, fn($q, $status) => $q->where('status', $status))
             ->when($request->search, fn($q, $search) => $q->where('name', 'like', "%{$search}%"))
             ->latest()
-            ->paginate($request->input('per_page', 15));
+            ->paginate($perPage);
 
         return CatalogResource::collection($catalogs);
     }
@@ -49,8 +51,8 @@ class CatalogsController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'slug' => ['nullable', 'string', 'max:255', 'unique:catalogs,slug'],
-            'description' => ['nullable', 'string'],
+            'slug' => ['required', 'string', 'max:255', 'unique:catalogs,slug'],
+            'description' => ['required', 'string'],
             'icon' => ['nullable', 'string', 'max:255'],
             'status' => ['nullable', 'string', 'in:visible,hidden'],
             'sort_order' => ['nullable', 'integer'],
@@ -74,8 +76,8 @@ class CatalogsController extends Controller
     {
         $validated = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
-            'slug' => ['sometimes', 'nullable', 'string', 'max:255', 'unique:catalogs,slug,' . $catalog->id],
-            'description' => ['sometimes', 'nullable', 'string'],
+            'slug' => ['sometimes', 'string', 'max:255', 'unique:catalogs,slug,' . $catalog->id],
+            'description' => ['sometimes', 'string'],
             'icon' => ['sometimes', 'nullable', 'string', 'max:255'],
             'status' => ['sometimes', 'string', 'in:visible,hidden'],
             'sort_order' => ['sometimes', 'nullable', 'integer'],
@@ -94,6 +96,10 @@ class CatalogsController extends Controller
      */
     public function destroy(Catalog $catalog)
     {
+        if ($catalog->packages()->exists()) {
+            return response()->json(['message' => 'Cannot delete catalog that has associated packages.'], 422);
+        }
+
         $catalog->delete();
 
         return response()->json(['message' => 'Catalog deleted successfully.'], 200);

@@ -27,7 +27,7 @@ class DomainsController extends Controller
         $fullDomain = strtolower($request->input('domain'));
 
 
-        if (!preg_match('/^[a-z0-9][a-z0-9\-]*[a-z0-9]\.[a-z]+(\.[a-z]+)?$/', $fullDomain)) {
+        if (!preg_match('/^[a-z0-9](?:[a-z0-9\-]*[a-z0-9])?(?:\.[a-z]{2,})+$/', $fullDomain)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Invalid domain name format.',

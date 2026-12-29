@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\ServiceResource;
 use App\Models\Service;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ServicesController extends Controller
 {
@@ -17,13 +18,17 @@ class ServicesController extends Controller
      */
     public function index(Request $request)
     {
+        $perPage = min(max((int) $request->input('per_page', 15), 1), 100);
+
         $services = Service::with(['user', 'package', 'scalings'])
             ->when($request->status, fn($q, $status) => $q->where('status', $status))
             ->when($request->user_id, fn($q, $userId) => $q->where('user_id', $userId))
-            ->when($request->search, fn($q, $search) => $q->where('service_number', 'like', "%{$search}%")
-                ->orWhere('name', 'like', "%{$search}%"))
+            ->when($request->search, fn($q, $search) => $q->where(function ($sub) use ($search) {
+                $sub->where('service_number', 'like', "%{$search}%")
+                    ->orWhere('name', 'like', "%{$search}%");
+            }))
             ->latest()
-            ->paginate($request->input('per_page', 15));
+            ->paginate($perPage);
 
         return ServiceResource::collection($services);
     }
@@ -54,7 +59,7 @@ class ServicesController extends Controller
             'status' => ['sometimes', 'string', 'in:active,suspended,terminated,cancelled,pending'],
             'name' => ['sometimes', 'string', 'max:255'],
             'next_due_date' => ['sometimes', 'date'],
-            'plugin_id' => ['sometimes', 'nullable', 'exists:plugins,id'],
+            'plugin_id' => ['sometimes', 'nullable', Rule::exists('plugins', 'id')->where(fn ($query) => $query->where('type', 'provisioning'))],
             'variant_selections' => ['sometimes', 'nullable', 'array'],
             'configuration' => ['sometimes', 'nullable', 'array'],
         ]);

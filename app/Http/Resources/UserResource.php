@@ -21,7 +21,6 @@ class UserResource extends JsonResource
             'fullname'            => $this->fullname,
             'email'               => $this->email,
             'status'              => $this->status,
-            'currency'            => $this->currency,
             'language'            => $this->language,
             'auto_credit_payment' => $this->auto_credit_payment,
             'email_verified_at'   => $this->email_verified_at,

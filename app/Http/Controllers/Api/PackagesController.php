@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\PackageResource;
 use App\Models\Package;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class PackagesController extends Controller
 {
@@ -17,11 +18,13 @@ class PackagesController extends Controller
      */
     public function index(Request $request)
     {
+        $perPage = min(max((int) $request->input('per_page', 15), 1), 100);
+
         $packages = Package::with('catalog')
             ->when($request->status, fn($q, $status) => $q->where('status', $status))
             ->when($request->search, fn($q, $search) => $q->where('name', 'like', "%{$search}%"))
             ->latest()
-            ->paginate($request->input('per_page', 15));
+            ->paginate($perPage);
 
         return PackageResource::collection($packages);
     }
@@ -49,8 +52,8 @@ class PackagesController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'slug' => ['nullable', 'string', 'max:255', 'unique:packages,slug'],
-            'description' => ['nullable', 'string'],
+            'slug' => ['required', 'string', 'max:255', Rule::unique('packages', 'slug')->where(fn ($query) => $query->where('catalog_id', $request->input('catalog_id')))],
+            'description' => ['required', 'string'],
             'catalog_id' => ['required', 'exists:catalogs,id'],
             'status' => ['nullable', 'string', 'in:visible,hidden'],
             'icon' => ['nullable', 'string', 'max:255'],
@@ -62,7 +65,7 @@ class PackagesController extends Controller
             'prorata_next_month_day' => ['nullable', 'integer', 'min:0', 'max:31'],
             'auto_provision' => ['nullable', 'boolean'],
             'sort_order' => ['nullable', 'integer'],
-            'plugin_id' => ['nullable', 'exists:plugins,id'],
+            'plugin_id' => ['nullable', Rule::exists('plugins', 'id')->where(fn ($query) => $query->where('type', 'provisioning'))],
             'provisioning_config' => ['nullable', 'array'],
         ]);
 
@@ -82,10 +85,12 @@ class PackagesController extends Controller
      */
     public function update(Request $request, Package $package)
     {
+        $catalogId = $request->input('catalog_id', $package->catalog_id);
+
         $validated = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
-            'slug' => ['sometimes', 'nullable', 'string', 'max:255', 'unique:packages,slug,' . $package->id],
-            'description' => ['sometimes', 'nullable', 'string'],
+            'slug' => ['sometimes', 'string', 'max:255', Rule::unique('packages', 'slug')->where(fn ($query) => $query->where('catalog_id', $catalogId))->ignore($package->id)],
+            'description' => ['sometimes', 'string'],
             'catalog_id' => ['sometimes', 'exists:catalogs,id'],
             'status' => ['sometimes', 'string', 'in:visible,hidden'],
             'icon' => ['sometimes', 'nullable', 'string', 'max:255'],
@@ -97,7 +102,7 @@ class PackagesController extends Controller
             'prorata_next_month_day' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:31'],
             'auto_provision' => ['sometimes', 'nullable', 'boolean'],
             'sort_order' => ['sometimes', 'nullable', 'integer'],
-            'plugin_id' => ['sometimes', 'nullable', 'exists:plugins,id'],
+            'plugin_id' => ['sometimes', 'nullable', Rule::exists('plugins', 'id')->where(fn ($query) => $query->where('type', 'provisioning'))],
             'provisioning_config' => ['sometimes', 'nullable', 'array'],
         ]);
 

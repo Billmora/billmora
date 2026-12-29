@@ -18,12 +18,14 @@ class OrdersController extends Controller
      */
     public function index(Request $request)
     {
+        $perPage = min(max((int) $request->input('per_page', 15), 1), 100);
+
         $orders = Order::with('user')
             ->when($request->status, fn($q, $status) => $q->where('status', $status))
             ->when($request->user_id, fn($q, $userId) => $q->where('user_id', $userId))
             ->when($request->search, fn($q, $search) => $q->where('order_number', 'like', "%{$search}%"))
             ->latest()
-            ->paginate($request->input('per_page', 15));
+            ->paginate($perPage);
 
         return OrderResource::collection($orders);
     }
@@ -125,11 +127,19 @@ class OrdersController extends Controller
             $domainItems = [];
             foreach ($validated['domain_items'] ?? [] as $rawDom) {
                 $tld = \App\Models\Tld::findOrFail($rawDom['tld_id']);
+                $years = (int) $rawDom['years'];
+
+                if ($years < (int) $tld->min_years || $years > (int) $tld->max_years) {
+                    return response()->json([
+                        'message' => "Registration period for {$tld->tld} must be between {$tld->min_years} and {$tld->max_years} year(s).",
+                    ], 422);
+                }
+
                 $domainItems[] = [
                     'type'     => $rawDom['type'],
                     'domain'   => $rawDom['domain'],
                     'tld'      => $tld,
-                    'years'    => $rawDom['years'],
+                    'years'    => $years,
                     'epp_code' => $rawDom['epp_code'] ?? null,
                 ];
             }
