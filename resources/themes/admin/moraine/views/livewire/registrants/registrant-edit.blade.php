@@ -108,7 +108,7 @@
         <span class="text-slate-500">{{ __('admin/registrants.nameservers_helper') }}</span>
     </div>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full h-fit bg-white p-8 border-2 border-billmora-neutral-100 rounded-2xl">
-        @for ($i = 0; $i < 4; $i++)
+        @for ($i = 0; $i < 5; $i++)
             <x-admin::input
                 name="nameservers[{{ $i }}]"
                 type="text"

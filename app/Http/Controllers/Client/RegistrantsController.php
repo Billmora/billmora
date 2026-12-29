@@ -8,6 +8,7 @@ use App\Services\RegistrarService;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 class RegistrantsController extends Controller
 {
@@ -49,20 +50,26 @@ class RegistrantsController extends Controller
 
         $registrant->load(['tld', 'plugin']);
         $clientActions = [];
+        $registrarCapabilities = ['dns' => false, 'forwarding' => false, 'child_nameservers' => false, 'default_nameservers' => false, 'whois' => false];
 
         if ($registrant->status === 'active' && $registrant->plugin_id) {
             try {
                 [$plugin] = $registrarService->bootPluginFor($registrant);
+                $registrarCapabilities = $registrarService->getCapabilities($plugin);
 
                 if (method_exists($plugin, 'getClientAction')) {
                     $clientActions = $plugin->getClientAction($registrant);
                 }
             } catch (Exception $e) {
+                Log::error('Client domain overview action load failed.', [
+                    'registrant_id' => $registrant->id,
+                    'error' => $e->getMessage(),
+                ]);
 
-                session()->now('error', __('client/registrants.action.failed', ['message' => $e->getMessage()]));
+                session()->now('error', __('client/registrants.action.failed'));
             }
         }
 
-        return view('client::registrants.workspaces.overview', compact('registrant', 'clientActions'));
+        return view('client::registrants.workspaces.overview', compact('registrant', 'clientActions', 'registrarCapabilities'));
     }
 }

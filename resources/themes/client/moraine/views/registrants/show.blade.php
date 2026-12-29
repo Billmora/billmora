@@ -56,6 +56,34 @@
                             <x-lucide-network class="w-auto h-5" />
                             {{ __('client/registrants.nameservers_label') }}
                         </a>
+                        @if(!empty($registrarCapabilities['dns']))
+                            <a href="{{ route('client.registrants.dns.show', ['registrant' => $registrant->registrant_number]) }}"
+                                class="w-full flex gap-2 items-center bg-billmora-primary-500 hover:bg-billmora-primary-600 px-3 py-2 text-white rounded-lg transition-colors ease-in-out duration-150 cursor-pointer">
+                                <x-lucide-server class="w-auto h-5" />
+                                {{ __('client/registrants.dns_label') }}
+                            </a>
+                        @endif
+                        @if(!empty($registrarCapabilities['forwarding']))
+                            <a href="{{ route('client.registrants.forwarding.show', ['registrant' => $registrant->registrant_number]) }}"
+                                class="w-full flex gap-2 items-center bg-billmora-primary-500 hover:bg-billmora-primary-600 px-3 py-2 text-white rounded-lg transition-colors ease-in-out duration-150 cursor-pointer">
+                                <x-lucide-forward class="w-auto h-5" />
+                                {{ __('client/registrants.forwarding_label') }}
+                            </a>
+                        @endif
+                        @if(!empty($registrarCapabilities['child_nameservers']))
+                            <a href="{{ route('client.registrants.child-nameservers.show', ['registrant' => $registrant->registrant_number]) }}"
+                                class="w-full flex gap-2 items-center bg-billmora-primary-500 hover:bg-billmora-primary-600 px-3 py-2 text-white rounded-lg transition-colors ease-in-out duration-150 cursor-pointer">
+                                <x-lucide-git-branch class="w-auto h-5" />
+                                {{ __('client/registrants.child_nameservers_label') }}
+                            </a>
+                        @endif
+                        @if(!empty($registrarCapabilities['whois']))
+                            <a href="{{ route('client.registrants.whois.show', ['registrant' => $registrant->registrant_number]) }}"
+                                class="w-full flex gap-2 items-center bg-billmora-primary-500 hover:bg-billmora-primary-600 px-3 py-2 text-white rounded-lg transition-colors ease-in-out duration-150 cursor-pointer">
+                                <x-lucide-search class="w-auto h-5" />
+                                {{ __('client/registrants.whois_label') }}
+                            </a>
+                        @endif
                     @endif
                 </div>
 

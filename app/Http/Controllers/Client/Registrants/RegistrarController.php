@@ -7,6 +7,7 @@ use App\Models\Registrant;
 use App\Services\RegistrarService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 class RegistrarController extends Controller
 {
@@ -50,6 +51,7 @@ class RegistrarController extends Controller
 
                 if ($result instanceof \Illuminate\View\View) {
                     $result->with('clientActions', $actions);
+                    $result->with('registrarCapabilities', $registrarService->getCapabilities($plugin));
                 }
 
                 return $result;
@@ -61,6 +63,7 @@ class RegistrarController extends Controller
                     'slug' => $slug,
                     'pageSchema' => $actionConfig['schema'] ?? [],
                     'clientActions' => $actions,
+                    'registrarCapabilities' => $registrarService->getCapabilities($plugin),
                 ]);
             }
 
@@ -68,8 +71,14 @@ class RegistrarController extends Controller
                 ->with('error', __('client/registrants.action.invalid_type'));
 
         } catch (\Exception $e) {
+            Log::error('Client domain registrar action page failed.', [
+                'registrant_id' => $registrant->id,
+                'action' => $slug,
+                'error' => $e->getMessage(),
+            ]);
+
             return redirect()->route('client.registrants.show', ['registrant' => $registrant->registrant_number])
-                ->with('error', $e->getMessage());
+                ->with('error', __('client/registrants.action.failed'));
         }
     }
 
@@ -129,7 +138,13 @@ class RegistrarController extends Controller
                 ->with('success', __('common.saved'));
 
         } catch (\Exception $e) {
-            return back()->with('error', $e->getMessage());
+            Log::error('Client domain registrar action execution failed.', [
+                'registrant_id' => $registrant->id,
+                'action' => $slug,
+                'error' => $e->getMessage(),
+            ]);
+
+            return back()->with('error', __('client/registrants.action.failed'));
         }
     }
 

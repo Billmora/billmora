@@ -18,7 +18,7 @@
                 </span>
             </li>
             <hr class="border-t-2 border-billmora-neutral-100">
-            @for($i = 0; $i < 4; $i++)
+            @for($i = 0; $i < 5; $i++)
                 <li class="grid grid-cols-2 text-start items-center">
                     <span class="text-slate-500 font-semibold">
                         Nameserver {{ $i + 1 }}
@@ -27,7 +27,7 @@
                         {{ $registrant->nameservers[$i] ?? '-' }}
                     </span>
                 </li>
-                @if ($i < 3)
+                @if ($i < 4)
                     <hr class="border-t-2 border-billmora-neutral-100">
                 @endif
             @endfor

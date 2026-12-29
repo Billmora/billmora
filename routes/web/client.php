@@ -98,6 +98,23 @@ Route::group(['prefix' => 'registrants', 'middleware' => ['auth', 'maintenance',
 
     Route::get('/{registrant:registrant_number}/nameservers', [Client\Registrants\NameserverController::class, 'show'])->name('client.registrants.nameservers.show');
     Route::put('/{registrant:registrant_number}/nameservers', [Client\Registrants\NameserverController::class, 'update'])->name('client.registrants.nameservers.update');
+    Route::post('/{registrant:registrant_number}/nameservers/default', [Client\Registrants\NameserverController::class, 'setDefault'])->name('client.registrants.nameservers.default');
+
+    Route::get('/{registrant:registrant_number}/dns', [Client\Registrants\DnsController::class, 'show'])->name('client.registrants.dns.show');
+    Route::post('/{registrant:registrant_number}/dns', [Client\Registrants\DnsController::class, 'store'])->name('client.registrants.dns.store');
+    Route::put('/{registrant:registrant_number}/dns', [Client\Registrants\DnsController::class, 'update'])->name('client.registrants.dns.update');
+    Route::delete('/{registrant:registrant_number}/dns', [Client\Registrants\DnsController::class, 'destroy'])->name('client.registrants.dns.destroy');
+
+    Route::get('/{registrant:registrant_number}/forwarding', [Client\Registrants\ForwardingController::class, 'show'])->name('client.registrants.forwarding.show');
+    Route::post('/{registrant:registrant_number}/forwarding', [Client\Registrants\ForwardingController::class, 'store'])->name('client.registrants.forwarding.store');
+    Route::delete('/{registrant:registrant_number}/forwarding/{id}', [Client\Registrants\ForwardingController::class, 'destroy'])->name('client.registrants.forwarding.destroy');
+
+    Route::get('/{registrant:registrant_number}/child-nameservers', [Client\Registrants\ChildNameserverController::class, 'show'])->name('client.registrants.child-nameservers.show');
+    Route::post('/{registrant:registrant_number}/child-nameservers', [Client\Registrants\ChildNameserverController::class, 'store'])->name('client.registrants.child-nameservers.store');
+    Route::put('/{registrant:registrant_number}/child-nameservers/{host}', [Client\Registrants\ChildNameserverController::class, 'update'])->name('client.registrants.child-nameservers.update');
+    Route::delete('/{registrant:registrant_number}/child-nameservers/{host}', [Client\Registrants\ChildNameserverController::class, 'destroy'])->name('client.registrants.child-nameservers.destroy');
+
+    Route::get('/{registrant:registrant_number}/whois', [Client\Registrants\WhoisController::class, 'show'])->name('client.registrants.whois.show');
 
     Route::get('/{registrant:registrant_number}/registrar/{slug}', [Client\Registrants\RegistrarController::class, 'show'])->name('client.registrants.registrar.show');
     Route::any('/{registrant:registrant_number}/registrar/{slug}/handle', [Client\Registrants\RegistrarController::class, 'handle'])->name('client.registrants.registrar.handle');

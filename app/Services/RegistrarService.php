@@ -2,7 +2,13 @@
 
 namespace App\Services;
 
+use App\Contracts\Registrar\ManagesChildNameservers;
+use App\Contracts\Registrar\ManagesDns;
+use App\Contracts\Registrar\ManagesForwarding;
+use App\Contracts\Registrar\UsesDefaultNameservers;
 use App\Contracts\Registrar\ValidatesBeforeCart;
+use App\Contracts\Registrar\ViewsWhois;
+use App\Contracts\RegistrarInterface;
 use App\Models\Registrant;
 use App\Models\Tld;
 use App\Exceptions\RegistrarException;
@@ -104,5 +110,21 @@ class RegistrarService
         }
 
         return null;
+    }
+
+    /**
+     * Determine optional management capabilities supported by the registrar plugin.
+     *
+     * @return array{dns: bool, forwarding: bool, child_nameservers: bool, default_nameservers: bool, whois: bool}
+     */
+    public function getCapabilities(?RegistrarInterface $plugin): array
+    {
+        return [
+            'dns' => $plugin instanceof ManagesDns,
+            'forwarding' => $plugin instanceof ManagesForwarding,
+            'child_nameservers' => $plugin instanceof ManagesChildNameservers,
+            'default_nameservers' => $plugin instanceof UsesDefaultNameservers,
+            'whois' => $plugin instanceof ViewsWhois,
+        ];
     }
 }
