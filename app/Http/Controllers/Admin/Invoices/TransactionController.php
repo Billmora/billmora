@@ -109,8 +109,8 @@ class TransactionController extends Controller
             'transaction_user' => ['required', Rule::exists('users', 'id')],
             'transaction_gateway' => ['nullable', Rule::exists('plugins', 'id')->where(fn ($query) => $query->where('type', 'gateway'))],
             'transaction_reference' => ['nullable', 'string'],
-            'transaction_amount' => ['required', 'numeric'],
-            'transaction_fee' => ['required', 'numeric'],
+            'transaction_amount' => ['required', 'numeric', 'min:0.01'],
+            'transaction_fee' => ['required', 'numeric', 'min:0'],
             'transaction_description' => ['required', 'string', 'max:1000'],
         ]);
 

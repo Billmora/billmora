@@ -52,7 +52,7 @@ class InvoicesController extends Controller
             'user_id' => ['required', 'exists:users,id'],
             'due_date' => ['required', 'date'],
             'status' => ['nullable', 'string', 'in:unpaid,paid,cancelled,refunded'],
-            'currency' => ['nullable', 'string', 'max:10'],
+            'currency' => ['nullable', 'string', Rule::exists('currencies', 'code')],
             'notes' => ['nullable', 'string'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.description' => ['required', 'string', 'max:1000'],
