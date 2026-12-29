@@ -7,6 +7,7 @@ use App\Http\Resources\TicketResource;
 use App\Models\Ticket;
 use App\Models\TicketMessage;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class TicketsController extends Controller
 {
@@ -18,14 +19,18 @@ class TicketsController extends Controller
      */
     public function index(Request $request)
     {
+        $perPage = min(max((int) $request->input('per_page', 15), 1), 100);
+
         $tickets = Ticket::with('user')
             ->when($request->status, fn($q, $status) => $q->where('status', $status))
             ->when($request->user_id, fn($q, $userId) => $q->where('user_id', $userId))
             ->when($request->priority, fn($q, $priority) => $q->where('priority', $priority))
-            ->when($request->search, fn($q, $search) => $q->where('ticket_number', 'like', "%{$search}%")
-                ->orWhere('subject', 'like', "%{$search}%"))
+            ->when($request->search, fn($q, $search) => $q->where(function ($sub) use ($search) {
+                $sub->where('ticket_number', 'like', "%{$search}%")
+                    ->orWhere('subject', 'like', "%{$search}%");
+            }))
             ->latest()
-            ->paginate($request->input('per_page', 15));
+            ->paginate($perPage);
 
         return TicketResource::collection($tickets);
     }
@@ -55,24 +60,29 @@ class TicketsController extends Controller
             'user_id' => ['required', 'exists:users,id'],
             'subject' => ['required', 'string', 'max:255'],
             'department' => ['required', 'string', 'max:255'],
-            'priority' => ['required', 'string', 'in:low,medium,high'],
+            'priority' => ['required', 'string', 'in:low,normal,medium,high'],
             'message' => ['required', 'string'],
         ]);
 
-        $ticket = Ticket::create([
-            'user_id' => $validated['user_id'],
-            'subject' => $validated['subject'],
-            'department' => $validated['department'],
-            'priority' => $validated['priority'],
-            'status' => 'open',
-        ]);
+        $ticket = DB::transaction(function () use ($validated) {
+            $ticket = Ticket::create([
+                'user_id' => $validated['user_id'],
+                'subject' => $validated['subject'],
+                'department' => $validated['department'],
+                'priority' => $validated['priority'],
+                'status' => 'open',
+                'last_reply_at' => now(),
+            ]);
 
-        TicketMessage::create([
-            'ticket_id' => $ticket->id,
-            'user_id' => $validated['user_id'],
-            'message' => $validated['message'],
-            'is_staff_reply' => false,
-        ]);
+            TicketMessage::create([
+                'ticket_id' => $ticket->id,
+                'user_id' => $validated['user_id'],
+                'message' => $validated['message'],
+                'is_staff_reply' => false,
+            ]);
+
+            return $ticket;
+        });
 
         return (new TicketResource($ticket->load(['user', 'messages.user'])))
             ->response()
@@ -89,15 +99,58 @@ class TicketsController extends Controller
     public function update(Request $request, Ticket $ticket)
     {
         $validated = $request->validate([
-            'status' => ['sometimes', 'string', 'in:open,answered,customer-reply,closed'],
-            'priority' => ['sometimes', 'string', 'in:low,medium,high'],
+            'status' => ['sometimes', 'string', 'in:open,answered,replied,closed,on_hold,in_progress'],
+            'priority' => ['sometimes', 'string', 'in:low,normal,medium,high'],
             'department' => ['sometimes', 'string', 'max:255'],
             'assigned_to' => ['sometimes', 'nullable', 'exists:users,id'],
         ]);
 
+        if (($validated['status'] ?? null) === 'closed' && !$ticket->closed_at) {
+            $validated['closed_at'] = now();
+        }
+
         $ticket->update($validated);
 
         return new TicketResource($ticket->fresh()->load(['user', 'messages.user']));
+    }
+
+    /**
+     * Post a reply message to the specified ticket.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @param  \App\Models\Ticket  $ticket
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function reply(Request $request, Ticket $ticket)
+    {
+        $validated = $request->validate([
+            'user_id' => ['required', 'exists:users,id'],
+            'message' => ['required', 'string'],
+            'is_staff_reply' => ['sometimes', 'boolean'],
+        ]);
+
+        $isStaffReply = (bool) ($validated['is_staff_reply'] ?? true);
+
+        $message = DB::transaction(function () use ($ticket, $validated, $isStaffReply) {
+            $message = TicketMessage::create([
+                'ticket_id' => $ticket->id,
+                'user_id' => $validated['user_id'],
+                'message' => $validated['message'],
+                'is_staff_reply' => $isStaffReply,
+            ]);
+
+            $ticket->update([
+                'status' => $isStaffReply ? 'answered' : 'replied',
+                'last_reply_at' => now(),
+                'closed_at' => null,
+            ]);
+
+            return $message;
+        });
+
+        return (new \App\Http\Resources\TicketMessageResource($message->load('user')))
+            ->response()
+            ->setStatusCode(201);
     }
 
     /**

@@ -33,8 +33,17 @@ class ApiController extends Controller
         'invoices.create',
         'invoices.update',
         'invoices.delete',
+        'transactions.view',
+        'transactions.create',
+        'transactions.delete',
         'orders.view',
+        'orders.create',
+        'orders.update',
         'orders.delete',
+        'coupons.view',
+        'coupons.create',
+        'coupons.update',
+        'coupons.delete',
         'tickets.view',
         'tickets.create',
         'tickets.update',
@@ -55,6 +64,8 @@ class ApiController extends Controller
         'tlds.create',
         'tlds.update',
         'tlds.delete',
+        'currencies.view',
+        'taxes.view',
     ];
 
     /**

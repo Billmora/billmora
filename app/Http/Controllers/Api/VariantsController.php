@@ -17,11 +17,13 @@ class VariantsController extends Controller
      */
     public function index(Request $request)
     {
+        $perPage = min(max((int) $request->input('per_page', 15), 1), 100);
+
         $variants = Variant::with('options.prices')
             ->when($request->status, fn($q, $status) => $q->where('status', $status))
             ->when($request->search, fn($q, $search) => $q->where('name', 'like', "%{$search}%"))
             ->latest()
-            ->paginate($request->input('per_page', 15));
+            ->paginate($perPage);
 
         return VariantResource::collection($variants);
     }

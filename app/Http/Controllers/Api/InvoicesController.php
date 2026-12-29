@@ -2,10 +2,16 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Contracts\Gateway\RefundableGateway;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\InvoiceResource;
+use App\Http\Resources\TransactionResource;
 use App\Models\Invoice;
+use App\Models\Transaction;
+use App\Services\PluginManager;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class InvoicesController extends Controller
 {
@@ -17,12 +23,14 @@ class InvoicesController extends Controller
      */
     public function index(Request $request)
     {
+        $perPage = min(max((int) $request->input('per_page', 15), 1), 100);
+
         $invoices = Invoice::with('user')
             ->when($request->status, fn($q, $status) => $q->where('status', $status))
             ->when($request->user_id, fn($q, $userId) => $q->where('user_id', $userId))
             ->when($request->search, fn($q, $search) => $q->where('invoice_number', 'like', "%{$search}%"))
             ->latest()
-            ->paginate($request->input('per_page', 15));
+            ->paginate($perPage);
 
         return InvoiceResource::collection($invoices);
     }
@@ -127,9 +135,89 @@ class InvoicesController extends Controller
             'notes' => ['sometimes', 'nullable', 'string'],
         ]);
 
+        if (($validated['status'] ?? null) === 'paid' && !$invoice->paid_at) {
+            $validated['paid_at'] = now();
+        }
+
         $invoice->update($validated);
 
         return new InvoiceResource($invoice->fresh()->load(['user', 'items']));
+    }
+
+    /**
+     * Issue a gateway or manual refund for the specified invoice.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @param  \App\Models\Invoice  $invoice
+     * @param  \App\Services\PluginManager  $pluginManager
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function refund(Request $request, Invoice $invoice, PluginManager $pluginManager)
+    {
+        $totalRefunded = abs((float) $invoice->transactions()->where('amount', '<', 0)->sum('amount'));
+        $maxRefundable = max(0, (float) $invoice->total - $totalRefunded);
+
+        if ($maxRefundable <= 0) {
+            return response()->json(['message' => 'Invoice has already been fully refunded.'], 422);
+        }
+
+        $validated = $request->validate([
+            'refund_type' => ['required', Rule::in(['gateway', 'manual'])],
+            'refund_amount' => ['required', 'numeric', 'min:0.01', 'max:' . $maxRefundable],
+            'refund_reference' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        if ($validated['refund_type'] === 'gateway') {
+            if (!$invoice->plugin) {
+                return response()->json(['message' => 'No payment gateway is associated with this invoice.'], 422);
+            }
+
+            $gateway = $pluginManager->bootInstance($invoice->plugin);
+            if (!$gateway instanceof RefundableGateway) {
+                return response()->json(['message' => 'Associated gateway does not support refunds.'], 422);
+            }
+
+            if (!$gateway->refund($invoice->invoice_number, $validated['refund_amount'], $invoice->currency)) {
+                return response()->json(['message' => 'Refund was rejected by the payment gateway.'], 422);
+            }
+        }
+
+        $result = DB::transaction(function () use ($invoice, $validated) {
+            $lockedInvoice = Invoice::whereKey($invoice->id)->lockForUpdate()->first();
+            $currentRefunded = abs((float) $lockedInvoice->transactions()->where('amount', '<', 0)->sum('amount'));
+            $remaining = max(0, (float) $lockedInvoice->total - $currentRefunded);
+
+            if ((float) $validated['refund_amount'] > round($remaining, 2)) {
+                return null;
+            }
+
+            $transaction = Transaction::create([
+                'user_id' => $lockedInvoice->user_id,
+                'invoice_id' => $lockedInvoice->id,
+                'plugin_id' => $validated['refund_type'] === 'gateway' ? $lockedInvoice->plugin_id : null,
+                'reference' => $validated['refund_reference'] ?? null,
+                'description' => __('admin/invoices.refund.transaction_description', [
+                    'type' => ucfirst($validated['refund_type']),
+                ]),
+                'currency' => $lockedInvoice->currency,
+                'amount' => -$validated['refund_amount'],
+                'fee' => 0,
+            ]);
+
+            if (round($currentRefunded + $validated['refund_amount'], 2) >= round((float) $lockedInvoice->total, 2)) {
+                $lockedInvoice->update(['status' => 'refunded']);
+            }
+
+            return $transaction;
+        });
+
+        if ($result === null) {
+            return response()->json(['message' => 'Refund amount exceeds the remaining refundable balance.'], 422);
+        }
+
+        return (new TransactionResource($result))
+            ->response()
+            ->setStatusCode(201);
     }
 
     /**
