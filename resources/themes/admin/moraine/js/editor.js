@@ -95,25 +95,158 @@ function makeBtn(editor, title, iconHtml, action, activeCheck) {
 }
 
 // ─────────────────────────────────────────────
-// Link prompt helper
+// Inline URL popover helper (replaces window.prompt)
 // ─────────────────────────────────────────────
-function promptLink(editor) {
-    const current = editor.getAttributes('link').href || '';
-    const url = window.prompt('Enter URL', current);
-    if (url === null) return;
-    if (url === '') {
-        editor.chain().focus().unsetLink().run();
-        return;
+function makeUrlPromptBtn(editor, { title, iconHtml, label, placeholder, getInitialValue, onSubmit, allowRemove = false, activeCheck = null }) {
+    const wrap = document.createElement('div');
+    wrap.className = 'tiptap-tb-dropdown-wrap';
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.title = title;
+    btn.className = 'tiptap-tb-btn';
+    btn.innerHTML = iconHtml;
+
+    const drop = document.createElement('div');
+    drop.className = 'tiptap-tb-dropdown tiptap-tb-dropdown-url';
+
+    const fieldLabel = document.createElement('label');
+    fieldLabel.className = 'tiptap-url-label';
+    fieldLabel.textContent = label;
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'tiptap-url-input';
+    input.placeholder = placeholder;
+    input.autocomplete = 'off';
+
+    const actions = document.createElement('div');
+    actions.className = 'tiptap-url-actions';
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'tiptap-url-btn';
+    cancelBtn.textContent = 'Cancel';
+
+    const applyBtn = document.createElement('button');
+    applyBtn.type = 'button';
+    applyBtn.className = 'tiptap-url-btn tiptap-url-btn-primary';
+    applyBtn.textContent = 'Apply';
+
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'tiptap-url-btn tiptap-url-btn-danger';
+    removeBtn.textContent = 'Remove';
+
+    if (allowRemove) {
+        actions.appendChild(removeBtn);
     }
-    editor.chain().focus().setLink({ href: url, target: '_blank' }).run();
+    actions.appendChild(cancelBtn);
+    actions.appendChild(applyBtn);
+
+    drop.appendChild(fieldLabel);
+    drop.appendChild(input);
+    drop.appendChild(actions);
+
+    const closeDropdown = () => {
+        drop.classList.remove('open');
+    };
+
+    const submitValue = () => {
+        const value = input.value.trim();
+        closeDropdown();
+        onSubmit(editor, value);
+    };
+
+    btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const willOpen = !drop.classList.contains('open');
+        document.querySelectorAll('.tiptap-tb-dropdown.open').forEach(d => d !== drop && d.classList.remove('open'));
+        if (willOpen) {
+            const current = getInitialValue ? getInitialValue(editor) : '';
+            input.value = current || '';
+            removeBtn.style.display = allowRemove && current ? '' : 'none';
+            drop.classList.add('open');
+            setTimeout(() => {
+                input.focus();
+                input.select();
+            }, 0);
+        } else {
+            closeDropdown();
+        }
+    });
+
+    drop.addEventListener('click', (e) => e.stopPropagation());
+
+    input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            e.stopPropagation();
+            submitValue();
+        } else if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            closeDropdown();
+            editor.chain().focus().run();
+        }
+    });
+
+    applyBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        submitValue();
+    });
+
+    cancelBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        closeDropdown();
+        editor.chain().focus().run();
+    });
+
+    removeBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        closeDropdown();
+        onSubmit(editor, '');
+    });
+
+    document.addEventListener('click', closeDropdown);
+
+    wrap.appendChild(btn);
+    wrap.appendChild(drop);
+    return { el: wrap, activeCheck };
 }
 
-// ─────────────────────────────────────────────
-// Image URL prompt helper
-// ─────────────────────────────────────────────
-function promptImage(editor) {
-    const url = window.prompt('Image URL');
-    if (url) editor.chain().focus().setImage({ src: url }).run();
+function makeLinkBtn(editor) {
+    return makeUrlPromptBtn(editor, {
+        title: 'Link',
+        iconHtml: ICON.link,
+        label: 'Enter URL',
+        placeholder: 'https://example.com',
+        getInitialValue: (ed) => ed.getAttributes('link').href || '',
+        allowRemove: true,
+        activeCheck: (ed) => ed.isActive('link'),
+        onSubmit: (ed, url) => {
+            if (!url) {
+                ed.chain().focus().unsetLink().run();
+                return;
+            }
+            ed.chain().focus().setLink({ href: url, target: '_blank' }).run();
+        },
+    });
+}
+
+function makeImageBtn(editor) {
+    return makeUrlPromptBtn(editor, {
+        title: 'Image',
+        iconHtml: ICON.image,
+        label: 'Image URL',
+        placeholder: 'https://example.com/image.png',
+        getInitialValue: () => '',
+        allowRemove: false,
+        onSubmit: (ed, url) => {
+            if (url) ed.chain().focus().setImage({ src: url }).run();
+        },
+    });
 }
 
 // ─────────────────────────────────────────────
@@ -274,8 +407,8 @@ function buildToolbar(editor, container) {
         ],
         // Group 5: insert
         [
-            makeBtn(editor, 'Link', ICON.link, ed => promptLink(ed), ed => ed.isActive('link')),
-            makeBtn(editor, 'Image', ICON.image, ed => promptImage(ed), null),
+            makeLinkBtn(editor),
+            makeImageBtn(editor),
             makeTableBtn(editor),
             makeBtn(editor, 'Horizontal Rule', ICON.hr, ed => ed.chain().focus().setHorizontalRule().run(), null),
             makeCodeBlockBtn(editor),
