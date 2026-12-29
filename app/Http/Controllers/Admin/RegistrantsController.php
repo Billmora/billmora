@@ -105,7 +105,6 @@ class RegistrantsController extends Controller
                 'redemption', 'terminated'
             ])],
             'plugin_id'  => ['nullable', 'exists:plugins,id'],
-            'auto_renew' => ['boolean'],
             'expires_at' => ['nullable', 'date'],
             'registered_at' => ['nullable', 'date'],
             'years'      => ['required', 'integer', 'min:1'],
@@ -119,7 +118,6 @@ class RegistrantsController extends Controller
         $registrant->update([
             'status'       => $validated['status'],
             'plugin_id'    => $validated['plugin_id'] ?? $registrant->plugin_id,
-            'auto_renew'   => isset($validated['auto_renew']) ? (bool) $validated['auto_renew'] : $registrant->auto_renew,
             'expires_at'   => $validated['expires_at'] ?? $registrant->expires_at,
             'registered_at' => $validated['registered_at'] ?? $registrant->registered_at,
             'years'        => $validated['years'] ?? $registrant->years,

@@ -98,8 +98,6 @@ Route::group(['prefix' => 'registrants', 'middleware' => ['auth', 'maintenance',
 
     Route::get('/{registrant:registrant_number}/nameservers', [Client\Registrants\NameserverController::class, 'show'])->name('client.registrants.nameservers.show');
     Route::put('/{registrant:registrant_number}/nameservers', [Client\Registrants\NameserverController::class, 'update'])->name('client.registrants.nameservers.update');
-    Route::get('/{registrant:registrant_number}/auto-renew', [Client\Registrants\AutoRenewController::class, 'show'])->name('client.registrants.autorenew.show');
-    Route::put('/{registrant:registrant_number}/auto-renew', [Client\Registrants\AutoRenewController::class, 'update'])->name('client.registrants.autorenew.update');
 
     Route::get('/{registrant:registrant_number}/registrar/{slug}', [Client\Registrants\RegistrarController::class, 'show'])->name('client.registrants.registrar.show');
     Route::any('/{registrant:registrant_number}/registrar/{slug}/handle', [Client\Registrants\RegistrarController::class, 'handle'])->name('client.registrants.registrar.handle');

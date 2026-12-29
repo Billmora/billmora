@@ -24,7 +24,6 @@ class TldResource extends JsonResource
             'grace_period_days'      => $this->grace_period_days,
             'redemption_period_days' => $this->redemption_period_days,
             'sort_order'             => $this->sort_order,
-            'auto_renew'             => $this->auto_renew,
             'prices'                 => TldPriceResource::collection($this->whenLoaded('prices')),
             'created_at'             => $this->created_at,
             'updated_at'             => $this->updated_at,

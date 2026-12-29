@@ -68,7 +68,6 @@ class Registrant extends Model implements BrowseInterface
     {
         return [
             'price' => 'decimal:2',
-            'auto_renew' => 'boolean',
             'nameservers' => 'array',
             'configuration' => 'array',
             'registered_at' => 'datetime',

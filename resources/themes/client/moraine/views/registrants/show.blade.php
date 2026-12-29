@@ -57,12 +57,6 @@
                             {{ __('client/registrants.nameservers_label') }}
                         </a>
                     @endif
-
-                    <a href="{{ route('client.registrants.autorenew.show', ['registrant' => $registrant->registrant_number]) }}"
-                        class="w-full flex gap-2 items-center bg-billmora-primary-500 hover:bg-billmora-primary-600 px-3 py-2 text-white rounded-lg transition-colors ease-in-out duration-150 cursor-pointer">
-                        <x-lucide-refresh-cw class="w-auto h-5" />
-                        {{ __('client/registrants.auto_renew_label') }}
-                    </a>
                 </div>
 
                 @if(!empty($clientActions))

@@ -42,7 +42,7 @@ class RegistrantsController extends Controller
     }
 
     /**
-     * Update the specified registrant (nameservers, auto-renew, status).
+     * Update the specified registrant (nameservers, status).
      *
      * @param  \Illuminate\Http\Request  $request
      * @param  \App\Models\Registrant  $registrant
@@ -52,7 +52,6 @@ class RegistrantsController extends Controller
     {
         $validated = $request->validate([
             'status'      => ['sometimes', 'string', 'in:pending,pending_transfer,active,suspended,expired,cancelled'],
-            'auto_renew'  => ['sometimes', 'boolean'],
             'nameservers' => ['sometimes', 'array', 'min:1', 'max:5'],
             'nameservers.*' => ['nullable', 'string', 'max:255'],
         ]);

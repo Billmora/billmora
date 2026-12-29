@@ -29,10 +29,9 @@ class ProcessDomainRenewals implements ShouldQueue
 
 
         $registrantsToInvoice = Registrant::where('status', 'active')
-            ->where('auto_renew', true)
             ->whereDate('expires_at', '<=', $targetDate)
             ->whereDoesntHave('invoices', function ($query) {
-                $query->whereIn('status', ['unpaid', 'paid']); 
+                $query->where('status', 'unpaid');
             })
             ->get();
 

@@ -19,8 +19,6 @@ return [
     'registered_helper' => 'The date when this domain was registered.',
     'expires_label' => 'Expires At',
     'expires_helper' => 'Set when this domain registration expires.',
-    'auto_renew_label' => 'Auto Renew',
-    'auto_renew_helper' => 'Automatically renew this domain before expiration.',
     'nameservers_label' => 'Nameservers',
     'nameservers_helper' => 'Custom nameservers for this domain.',
     'number_label' => 'Registrant Number',

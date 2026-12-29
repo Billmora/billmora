@@ -23,7 +23,6 @@ class RegistrantResource extends JsonResource
             'years'             => $this->years,
             'price'             => $this->price,
             'currency'          => $this->currency,
-            'auto_renew'        => $this->auto_renew,
             'nameservers'       => $this->nameservers,
             'configuration'     => $this->configuration,
             'registered_at'     => $this->registered_at,

@@ -102,12 +102,6 @@
             value="{{ old('price', $registrant->price) }}"
             required
         />
-        <x-admin::toggle
-            name="auto_renew"
-            label="{{ __('admin/registrants.auto_renew_label') }}"
-            helper="{{ __('admin/registrants.auto_renew_helper') }}"
-            :checked="(bool) old('auto_renew', $registrant->auto_renew)"
-        />
     </div>
     <div>
         <h4 class="text-lg font-semibold text-slate-600">{{ __('admin/registrants.nameservers_label') }}</h4>
