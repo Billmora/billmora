@@ -9,7 +9,7 @@
 </head>
 <body class="bg-white">
     <div class="flex flex-col lg:flex-row-reverse w-full min-h-dvh lg:items-start p-8 lg:p-0">
-        <form action="{{ route('client.register.store') }}" method="POST" class="w-full lg:w-1/2 h-auto lg:p-8">
+        <form action="{{ route('client.register.store') }}" method="POST" class="w-full lg:w-1/2 h-auto lg:p-8" novalidate>
             @csrf
             <div class="max-w-180 h-full flex flex-col justify-between mx-auto">
                 <a href="{{ route('portal.home') }}" class="flex gap-2 items-center mb-10 lg:mb-0 text-slate-500 font-semibold">

@@ -3,7 +3,7 @@
 @section('title', 'Ordering Settings - General')
 
 @section('body')
-<form action="{{ route('admin.settings.general.ordering.update') }}" method="POST" class="flex flex-col gap-5">
+<form action="{{ route('admin.settings.general.ordering.update') }}" method="POST" class="flex flex-col gap-5" novalidate>
     @csrf
     @method('PATCH')
     <x-admin::tabs 

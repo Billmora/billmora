@@ -78,7 +78,7 @@
                 <x-admin::modal.content modal="deleteModal-{{ $currency->id }}" variant="danger" size="xl" position="centered"
                     title="{{ __('common.delete_modal_title') }}"
                     description="{{ __('common.delete_modal_description', ['item' => $currency->code]) }}">
-                    <form action="{{ route('admin.settings.currencies.destroy', ['currency' => $currency->id]) }}" method="POST">
+                    <form action="{{ route('admin.settings.currencies.destroy', ['currency' => $currency->id]) }}" method="POST" novalidate>
                         @csrf
                         @method('DELETE')
                         <div class="flex justify-end gap-2 mt-4">

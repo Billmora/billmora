@@ -7,7 +7,7 @@
     @include('client::layouts.meta')
 </head>
 <body class="bg-billmora-neutral-50">
-    <form action="{{ route('admin.themes.config.update', $theme->id) }}" method="POST" class="grid gap-5 p-6">
+    <form action="{{ route('admin.themes.config.update', $theme->id) }}" method="POST" class="grid gap-5 p-6" novalidate>
         @csrf
         <div class="w-full h-fit grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             

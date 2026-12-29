@@ -69,7 +69,7 @@
                 position="centered"
                 title="{{ __('common.delete_modal_title') }}"
                 description="{{ __('common.delete_modal_description', ['item' => $coupon->code]) }}">
-                <form action="{{ route('admin.coupons.destroy', ['coupon' => $coupon->id]) }}" method="POST">
+                <form action="{{ route('admin.coupons.destroy', ['coupon' => $coupon->id]) }}" method="POST" novalidate>
                     @csrf
                     @method('DELETE')
                     <div class="flex justify-end gap-2 mt-4">

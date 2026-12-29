@@ -39,7 +39,7 @@
             </div>
         @endif
 
-        <form wire:submit.prevent="search" class="flex flex-col md:flex-row gap-3 relative">
+        <form wire:submit.prevent="search" class="flex flex-col md:flex-row gap-3 relative" novalidate>
             <input type="text" wire:model.defer="domain" placeholder="{{ __('client/store.domain_search_placeholder') }}" class="w-full px-6 py-4 bg-white text-slate-700 placeholder:text-slate-500 border-2 border-billmora-neutral-100 rounded-xl focus:border-billmora-primary-500 outline-none transition-colors text-lg font-medium">
             <button type="submit" class="w-full md:w-auto px-8 py-4 bg-billmora-primary-500 hover:bg-billmora-primary-600 text-white rounded-xl font-bold text-lg transition-colors shadow cursor-pointer">
                 <span wire:loading.remove wire:target="search">{{ __('common.search') }}</span>

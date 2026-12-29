@@ -38,6 +38,7 @@
         action="{{ route('admin.packages.scaling.update', ['package' => $package->id]) }}" 
         method="POST" 
         class="grid gap-6"
+    novalidate
     >
         @csrf
         @method('PUT')

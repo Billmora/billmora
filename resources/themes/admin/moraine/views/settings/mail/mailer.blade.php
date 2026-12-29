@@ -11,6 +11,7 @@
         selectedDriver: '{{ old('mailer_driver', config('mail.default')) }}' 
     }"
     x-init="$watch('selectedDriver')"
+    novalidate
 >
     @csrf
     @method('PUT')
@@ -182,7 +183,7 @@
         title="{{ __('common.confirm_modal_title')}}"
         description="{{ __('common.confirm_modal_description', ['item' => __('admin/settings/mail.mailer_test_label')]) }}"
     >
-        <form action="{{ route('admin.settings.mail.mailer.test') }}" method="POST">
+        <form action="{{ route('admin.settings.mail.mailer.test') }}" method="POST" novalidate>
             @csrf
             <div class="flex justify-end gap-2 mt-4">
                 <x-admin::modal.trigger 

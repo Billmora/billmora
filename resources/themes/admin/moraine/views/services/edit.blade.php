@@ -21,7 +21,7 @@
                     title="{{ __('common.confirm_modal_title')}}"
                     description="{{ __('common.confirm_modal_description', ['item' => __('admin/services.provisioning_create_label')]) }}"
                 >
-                    <form action="{{ route('admin.services.create', ['service' => $service->id]) }}" method="POST">
+                    <form action="{{ route('admin.services.create', ['service' => $service->id]) }}" method="POST" novalidate>
                         @csrf
                         <div class="flex justify-end gap-2 mt-4">
                             <x-admin::modal.trigger 
@@ -51,7 +51,7 @@
                     title="{{ __('common.confirm_modal_title')}}"
                     description="{{ __('common.confirm_modal_description', ['item' => __('admin/services.provisioning_suspend_label')]) }}"
                 >
-                    <form action="{{ route('admin.services.suspend', ['service' => $service->id]) }}" method="POST">
+                    <form action="{{ route('admin.services.suspend', ['service' => $service->id]) }}" method="POST" novalidate>
                         @csrf
                         <div class="flex justify-end gap-2 mt-4">
                             <x-admin::modal.trigger 
@@ -81,7 +81,7 @@
                     title="{{ __('common.confirm_modal_title')}}"
                     description="{{ __('common.confirm_modal_description', ['item' => __('admin/services.provisioning_unsuspend_label')]) }}"
                 >
-                    <form action="{{ route('admin.services.unsuspend', ['service' => $service->id]) }}" method="POST">
+                    <form action="{{ route('admin.services.unsuspend', ['service' => $service->id]) }}" method="POST" novalidate>
                         @csrf
                         <div class="flex justify-end gap-2 mt-4">
                             <x-admin::modal.trigger 
@@ -111,7 +111,7 @@
                     title="{{ __('common.confirm_modal_title')}}"
                     description="{{ __('common.confirm_modal_description', ['item' => __('admin/services.provisioning_terminate_label')]) }}"
                 >
-                    <form action="{{ route('admin.services.terminate', ['service' => $service->id]) }}" method="POST">
+                    <form action="{{ route('admin.services.terminate', ['service' => $service->id]) }}" method="POST" novalidate>
                         @csrf
                         <div class="flex justify-end gap-2 mt-4">
                             <x-admin::modal.trigger 
@@ -141,7 +141,7 @@
                     title="{{ __('common.confirm_modal_title')}}"
                     description="{{ __('common.confirm_modal_description', ['item' => __('admin/services.provisioning_renew_label')]) }}"
                 >
-                    <form action="{{ route('admin.services.renew', ['service' => $service->id]) }}#" method="POST">
+                    <form action="{{ route('admin.services.renew', ['service' => $service->id]) }}#" method="POST" novalidate>
                         @csrf
                         <div class="flex justify-end gap-2 mt-4">
                             <x-admin::modal.trigger 
@@ -171,7 +171,7 @@
                     title="{{ __('common.confirm_modal_title')}}"
                     description="{{ __('common.confirm_modal_description', ['item' => __('admin/services.provisioning_scale_label')]) }}"
                 >
-                    <form action="{{ route('admin.services.scale', ['service' => $service->id]) }}" method="POST">
+                    <form action="{{ route('admin.services.scale', ['service' => $service->id]) }}" method="POST" novalidate>
                         @csrf
                         <div class="flex justify-end gap-2 mt-4">
                             <x-admin::modal.trigger 

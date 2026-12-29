@@ -3,7 +3,7 @@
 @section('title', 'Transaction Create')
 
 @section('body')
-<form action="{{ route('admin.transactions.store') }}" method="POST" class="flex flex-col gap-5">
+<form action="{{ route('admin.transactions.store') }}" method="POST" class="flex flex-col gap-5" novalidate>
     @csrf
     <div class="flex flex-col gap-4 w-full h-fit bg-white p-8 border-2 border-billmora-neutral-100 rounded-2xl">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">

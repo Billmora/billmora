@@ -18,7 +18,7 @@
             @endforelse
         </div>  
     </div>
-    <form action="{{ route('client.account.credits.deposit') }}" method="POST" class="w-full lg:w-1/3 grid grid-cols-1 gap-4 bg-white p-8 border-2 border-billmora-neutral-100 rounded-2xl">
+    <form action="{{ route('client.account.credits.deposit') }}" method="POST" class="w-full lg:w-1/3 grid grid-cols-1 gap-4 bg-white p-8 border-2 border-billmora-neutral-100 rounded-2xl" novalidate>
         @csrf
         <x-client::select 
             name="credit_currency"

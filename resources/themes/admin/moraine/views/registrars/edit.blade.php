@@ -7,6 +7,7 @@
     action="{{ route('admin.registrars.update', $registrar) }}" 
     method="POST" 
     class="flex flex-col gap-5"
+    novalidate
 >
     @csrf
     @method('PUT')
@@ -107,7 +108,7 @@
     title="{{ __('common.confirm_modal_title')}}"
     description="{{ __('common.confirm_modal_description', ['item' => __('admin/registrars.test_connection')]) }}"
 >
-    <form action="{{ route('admin.registrars.test', ['registrar' => $registrar->id]) }}" method="POST">
+    <form action="{{ route('admin.registrars.test', ['registrar' => $registrar->id]) }}" method="POST" novalidate>
             @csrf
             <div class="flex justify-end gap-2 mt-4">
                 <x-admin::modal.trigger 

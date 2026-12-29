@@ -62,7 +62,7 @@
             position="centered"
             title="{{ __('common.delete_modal_title') }}"
             description="{{ __('common.delete_modal_description', ['item' => $punishment->user->email]) }}">
-            <form action="{{ route('admin.settings.punishments.destroy', ['punishment' => $punishment->id]) }}" method="POST">
+            <form action="{{ route('admin.settings.punishments.destroy', ['punishment' => $punishment->id]) }}" method="POST" novalidate>
                 @csrf
                 @method('DELETE')
                 <div class="flex justify-end gap-2 mt-4">

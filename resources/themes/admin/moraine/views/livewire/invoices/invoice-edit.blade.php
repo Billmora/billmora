@@ -2,6 +2,7 @@
     action="{{ route('admin.invoices.update', ['invoice' => $invoice->id]) }}" 
     method="POST" 
     class="flex flex-col gap-5"
+    novalidate
 >
     @csrf
     @method('PUT')

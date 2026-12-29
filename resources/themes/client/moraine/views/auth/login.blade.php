@@ -9,7 +9,7 @@
 </head>
 <body class="bg-white">
     <div class="flex flex-col lg:flex-row-reverse w-full min-h-dvh">
-        <form action="{{ route('client.login.store') }}" method="POST" class="w-full lg:w-1/2 h-auto p-6">
+        <form action="{{ route('client.login.store') }}" method="POST" class="w-full lg:w-1/2 h-auto p-6" novalidate>
             @csrf
             <div class="max-w-120 h-full flex flex-col justify-between mx-auto">
                 <a href="{{ route('portal.home') }}" class="flex gap-2 items-center mb-8 lg:mb-0 text-slate-500 font-semibold">
@@ -83,7 +83,7 @@
             </div>
         </div>
     </div>
-    <form id="resendEmail" action="{{ route('client.email.resend') }}" method="POST">
+    <form id="resendEmail" action="{{ route('client.email.resend') }}" method="POST" novalidate>
         @csrf
         <input type="hidden" name="email_token" value="{{ session('email_token') }}">
     </form>

@@ -29,6 +29,7 @@
         }
     }"
     x-on:picked.window="if ($event.detail.name === 'ticket_user_id') selectedUser = $event.detail.value"
+    novalidate
 >
     @csrf
     @method('PUT')

@@ -45,7 +45,7 @@
         active="{{ request()->url() }}"
     />
     <div class="w-full md:w-100">
-        <form action="{{ route('admin.users.services', ['user' => $user->id]) }}" method="GET" class="relative inline-block max-w-150 w-full group">
+        <form action="{{ route('admin.users.services', ['user' => $user->id]) }}" method="GET" class="relative inline-block max-w-150 w-full group" novalidate>
             <div class="absolute top-1/2 -translate-y-1/2 left-2.5 pointer-events-none">
                 <x-lucide-search class="w-5 h-auto text-slate-500 group-focus-within:text-billmora-primary-500" />
             </div>

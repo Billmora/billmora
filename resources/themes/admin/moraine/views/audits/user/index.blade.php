@@ -7,7 +7,7 @@
         <div class="flex flex-col md:flex-row gap-4 justify-between items-center">
             <div class="w-full md:w-100">
                 <form action="{{ route('admin.audits.user') }}" method="GET"
-                    class="relative inline-block max-w-150 w-full group">
+                    class="relative inline-block max-w-150 w-full group" novalidate>
                     <div class="absolute top-1/2 -translate-y-1/2 left-2.5 pointer-events-none">
                         <x-lucide-search class="w-5 h-auto text-slate-500 group-focus-within:text-billmora-primary-500" />
                     </div>
@@ -22,7 +22,7 @@
             </div>
             <div class="flex gap-4 ml-auto">
                 @can('audit.user.activity.export')
-                    <form action="{{ route('admin.audits.user.export') }}" method="POST">
+                    <form action="{{ route('admin.audits.user.export') }}" method="POST" novalidate>
                         @csrf
                         <button type="submit"
                             class="flex gap-1 items-center bg-billmora-primary-500 hover:bg-billmora-primary-600 px-3 py-2 ml-auto text-white rounded-lg transition-colors ease-in-out duration-150 cursor-pointer">

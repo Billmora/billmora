@@ -5,7 +5,7 @@
         <p class="text-slate-500">{{ __('client/store.domain_configure_helper') }}</p>
     </div>
 
-    <form wire:submit.prevent="addToCart" id="domainConfigureForm" class="flex flex-col gap-4">
+    <form wire:submit.prevent="addToCart" id="domainConfigureForm" class="flex flex-col gap-4" novalidate>
         
         <div class="bg-white p-8 border-2 border-billmora-neutral-100 rounded-2xl">
             <h2 class="text-xl text-slate-600 font-semibold mb-4">{{ __('client/store.domain_years_label') }}</h2>

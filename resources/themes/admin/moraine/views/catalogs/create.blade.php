@@ -3,7 +3,7 @@
 @section('title', "Catalog Create")
 
 @section('body')
-<form action="{{ route('admin.catalogs.store') }}" method="POST" class="flex flex-col gap-5" enctype="multipart/form-data">
+<form action="{{ route('admin.catalogs.store') }}" method="POST" class="flex flex-col gap-5" enctype="multipart/form-data" novalidate>
     @csrf
     <div class="flex flex-col lg:flex-row gap-5">
         <div 

@@ -3,7 +3,7 @@
 @section('title', 'Placement Settings - Captcha')
 
 @section('body')
-<form action="{{ route('admin.settings.captcha.placement.update') }}" method="POST" class="flex flex-col gap-5">
+<form action="{{ route('admin.settings.captcha.placement.update') }}" method="POST" class="flex flex-col gap-5" novalidate>
     @csrf
     @method('PATCH')
     <x-admin::tabs 

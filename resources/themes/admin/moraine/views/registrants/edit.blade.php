@@ -72,7 +72,7 @@
         title="{{ __('common.confirm_modal_title') }}"
         description="{{ __('common.confirm_modal_description', ['item' => __('admin/registrants.registrar_' . $action . '_label')]) }}"
     >
-        <form action="{{ route($cfg['route'], ['registrant' => $registrant->id]) }}" method="POST">
+        <form action="{{ route($cfg['route'], ['registrant' => $registrant->id]) }}" method="POST" novalidate>
             @csrf
             <div class="flex justify-end gap-2 mt-4">
                 <x-admin::modal.trigger type="button" variant="close"

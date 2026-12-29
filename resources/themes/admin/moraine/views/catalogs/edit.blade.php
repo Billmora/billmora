@@ -3,7 +3,7 @@
 @section('title', "Catalog Edit - $catalog->name")
 
 @section('body')
-<form action="{{ route('admin.catalogs.update', $catalog->id) }}" method="POST" class="flex flex-col gap-5" enctype="multipart/form-data">
+<form action="{{ route('admin.catalogs.update', $catalog->id) }}" method="POST" class="flex flex-col gap-5" enctype="multipart/form-data" novalidate>
     @csrf
     @method('PUT')
     <div class="flex flex-col lg:flex-row gap-5">

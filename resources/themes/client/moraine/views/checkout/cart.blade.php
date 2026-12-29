@@ -12,15 +12,15 @@
         </a>
     </div>
 @else
-    <form id="coupon-check-form" action="{{ route('client.checkout.coupon.check') }}" method="POST" class="hidden">
+    <form id="coupon-check-form" action="{{ route('client.checkout.coupon.check') }}" method="POST" class="hidden" novalidate>
         @csrf
         <input type="hidden" name="coupon_code" id="coupon_code_hidden" value="{{ old('coupon_code', $appliedCoupon['code'] ?? '') }}">
     </form>
-    <form id="coupon-remove-form" action="{{ route('client.checkout.coupon.remove') }}" method="POST" class="hidden">
+    <form id="coupon-remove-form" action="{{ route('client.checkout.coupon.remove') }}" method="POST" class="hidden" novalidate>
         @csrf
     </form>
     <div class="grid gap-5">
-        <form action="{{ route('client.checkout.process') }}" method="POST" class="flex flex-col lg:flex-row gap-5">
+        <form action="{{ route('client.checkout.process') }}" method="POST" class="flex flex-col lg:flex-row gap-5" novalidate>
             @csrf
             <div class="w-full lg:w-2/3 h-fit grid gap-5">
                 <div class="flex flex-col sm:flex-row justify-between gap-4">
@@ -69,7 +69,7 @@
                                 </div>
                                 <div class="flex flex-col sm:flex-row gap-4">
                                     @if($item['allow_quantity'] === 'multiple')
-                                        <input type="number" form="update-qty-{{ $id }}" name="quantity" value="{{ $item['quantity'] }}" min="1" class="w-20 px-2 py-1 text-center bg-white border-2 border-billmora-neutral-100 rounded-lg outline-none focus:ring-2 ring-billmora-primary-500 font-semibold text-slate-700" onchange="document.getElementById('update-qty-{{ $id }}').submit();">
+                                        <input type="number" form="update-qty-{{ $id }}" name="quantity" value="{{ $item['quantity'] }}" step="1" class="w-20 px-2 py-1 text-center bg-white border-2 border-billmora-neutral-100 rounded-lg outline-none focus:ring-2 ring-billmora-primary-500 font-semibold text-slate-700" onchange="document.getElementById('update-qty-{{ $id }}').submit();">
                                     @endif  
                                     <button type="submit" form="remove-item-{{ $id }}" class="bg-red-500 border-2 border-red-500 hover:bg-red-600 px-3 py-2 text-white rounded-lg transition-colors ease-in-out duration-150 cursor-pointer">
                                         {{ __('common.remove') }}
@@ -202,11 +202,11 @@
         </form>
     </div>
     @foreach($cartItems as $id => $item)
-        <form id="remove-item-{{ $id }}" action="{{ route('client.checkout.cart.remove', $id) }}" method="POST" class="hidden">
+        <form id="remove-item-{{ $id }}" action="{{ route('client.checkout.cart.remove', $id) }}" method="POST" class="hidden" novalidate>
             @csrf
         </form>
         @if($item['allow_quantity'] === 'multiple')
-            <form id="update-qty-{{ $id }}" action="{{ route('client.checkout.cart.update', $id) }}" method="POST" class="hidden">
+            <form id="update-qty-{{ $id }}" action="{{ route('client.checkout.cart.update', $id) }}" method="POST" class="hidden" novalidate>
                 @csrf
             </form>
         @endif

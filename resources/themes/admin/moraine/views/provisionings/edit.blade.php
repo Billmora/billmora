@@ -7,6 +7,7 @@
     action="{{ route('admin.provisionings.update', $provisioning) }}" 
     method="POST" 
     class="flex flex-col gap-5"
+    novalidate
 >
     @csrf
     @method('PUT')
@@ -131,7 +132,7 @@
     title="{{ __('common.confirm_modal_title')}}"
     description="{{ __('common.confirm_modal_description', ['item' => __('admin/provisionings.test_connection')]) }}"
 >
-    <form action="{{ route('admin.provisionings.test', ['provisioning' => $provisioning->id]) }}" method="POST">
+    <form action="{{ route('admin.provisionings.test', ['provisioning' => $provisioning->id]) }}" method="POST" novalidate>
             @csrf
             <div class="flex justify-end gap-2 mt-4">
                 <x-admin::modal.trigger 

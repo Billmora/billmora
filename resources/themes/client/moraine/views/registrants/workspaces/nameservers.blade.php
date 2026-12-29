@@ -3,7 +3,7 @@
 @section('workspaces')
     <div class="bg-white p-8 border-2 border-billmora-neutral-100 rounded-2xl">
         <h2 class="text-xl font-bold text-slate-700 mb-4">{{ __('client/registrants.nameservers_label') }}</h2>
-        <form action="{{ route('client.registrants.nameservers.update', $registrant->registrant_number) }}" method="POST" class="grid gap-4">
+        <form action="{{ route('client.registrants.nameservers.update', $registrant->registrant_number) }}" method="POST" class="grid gap-4" novalidate>
             @csrf
             @method('PUT')
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -55,7 +55,7 @@
             </div>
         </form>
         @if(!empty($registrarCapabilities['default_nameservers']))
-            <form id="reset-default-ns-form" action="{{ route('client.registrants.nameservers.default', $registrant->registrant_number) }}" method="POST" class="hidden">
+            <form id="reset-default-ns-form" action="{{ route('client.registrants.nameservers.default', $registrant->registrant_number) }}" method="POST" class="hidden" novalidate>
                 @csrf
             </form>
         @endif

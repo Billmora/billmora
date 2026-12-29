@@ -33,7 +33,7 @@
             ],
         ]" 
         active="{{ request()->url() }}" />
-    <form action="{{ route('admin.packages.update', ['package' => $package->id]) }}" method="POST" class="flex flex-col gap-5" enctype="multipart/form-data">
+    <form action="{{ route('admin.packages.update', ['package' => $package->id]) }}" method="POST" class="flex flex-col gap-5" enctype="multipart/form-data" novalidate>
         @method('PUT')
         @csrf
         <div class="flex flex-col lg:flex-row gap-5">

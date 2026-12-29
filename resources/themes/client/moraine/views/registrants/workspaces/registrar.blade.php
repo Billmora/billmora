@@ -9,7 +9,7 @@
             <h2 class="text-xl font-bold text-slate-700">{{ $clientActions[$slug]['label'] ?? __('client/services.action.form_title') }}</h2>
         </div>
 
-        <form action="{{ route('client.registrants.registrar.handle', ['registrant' => $registrant->registrant_number, 'slug' => $slug]) }}" method="POST" class="grid gap-6">
+        <form action="{{ route('client.registrants.registrar.handle', ['registrant' => $registrant->registrant_number, 'slug' => $slug]) }}" method="POST" class="grid gap-6" novalidate>
             @csrf
             @if(in_array(strtoupper($clientActions[$slug]['method'] ?? 'POST'), ['PUT', 'PATCH', 'DELETE']))
                 @method(strtoupper($clientActions[$slug]['method']))

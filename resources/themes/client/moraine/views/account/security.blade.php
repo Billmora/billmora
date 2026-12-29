@@ -9,7 +9,7 @@
     @enderror
     <div class="grid grid-cols-none md:grid-cols-2 lg:grid-cols-3 gap-5">
         @if ($user->hasPassword())
-            <form action="{{ route('client.account.security.email.update') }}" method="POST" class="w-full h-fit grid gap-4 bg-white p-8 border-2 border-billmora-neutral-100 rounded-xl">
+            <form action="{{ route('client.account.security.email.update') }}" method="POST" class="w-full h-fit grid gap-4 bg-white p-8 border-2 border-billmora-neutral-100 rounded-xl" novalidate>
                 @csrf
                 @method('PUT')
                 <h3 class="text-xl font-semibold text-slate-700">{{ __('client/account.update_email_label') }} </h3>
@@ -17,7 +17,7 @@
                 <x-client::input type="password" name="confirm_password" label="{{ __('common.confirm_password') }}" required />
                 <button type="submit" class="bg-billmora-primary-500 hover:bg-billmora-primary-600 ml-auto px-3 py-2 text-white font-semibold rounded-lg transition duration-150 cursor-pointer">{{ __('common.update') }}</button>
             </form>
-            <form action="{{ route('client.account.security.password.update') }}" method="POST" class="w-full h-fit grid gap-4 bg-white p-8 border-2 border-billmora-neutral-100 rounded-xl">
+            <form action="{{ route('client.account.security.password.update') }}" method="POST" class="w-full h-fit grid gap-4 bg-white p-8 border-2 border-billmora-neutral-100 rounded-xl" novalidate>
                 @csrf
                 @method('PUT')
                 <h3 class="text-xl font-semibold text-slate-700">{{ __('client/account.update_password_label') }} </h3>
@@ -82,7 +82,7 @@
     position="centered"
     title="{{ __('common.disable_modal_title') }}"
     description="{{ __('common.disable_modal_description', ['item' => __('auth.2fa.title')]) }}">
-    <form action="{{ route('client.two-factor.disable') }}" method="POST">
+    <form action="{{ route('client.two-factor.disable') }}" method="POST" novalidate>
         @csrf
         <x-input type="text" name="totp" label="{{ __('auth.2fa.verify.totp') }}" required />
         <div class="flex justify-end gap-2 mt-4">
@@ -99,7 +99,7 @@
         position="centered"
         title="{{ __('common.confirm_modal_title') }}"
         description="{{ __('common.confirm_modal_description', ['item' => __('client/account.sessions.revoke')]) }}">
-        <form action="{{ route('client.account.security.session.revoke', $session->id) }}" method="POST">
+        <form action="{{ route('client.account.security.session.revoke', $session->id) }}" method="POST" novalidate>
             @csrf
             @method('DELETE')
             <p class="text-sm text-slate-500 mb-4">{{ $session->browser }} on {{ $session->platform }} &middot; {{ $session->ip_address }}</p>
@@ -117,7 +117,7 @@
     position="centered"
     title="{{ __('common.confirm_modal_title') }}"
     description="{{ __('common.confirm_modal_description', ['item' => __('client/account.sessions.revoke_others')]) }}">
-    <form action="{{ route('client.account.security.sessions.revoke-others') }}" method="POST">
+    <form action="{{ route('client.account.security.sessions.revoke-others') }}" method="POST" novalidate>
         @csrf
         @method('DELETE')
         <x-client::input type="password" name="confirm_password" label="{{ __('common.confirm_password') }}" required />

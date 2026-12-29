@@ -6,7 +6,7 @@
 <div class="flex flex-col lg:flex-row gap-5">
     <div class="w-full lg:w-5/7 h-fit grid gap-6">
         @if (Billmora::getGeneral('invoice_pdf'))
-            <form action="{{ route('client.invoices.download', ['invoice' => $invoice->invoice_number]) }}" class="ml-auto">
+            <form action="{{ route('client.invoices.download', ['invoice' => $invoice->invoice_number]) }}" class="ml-auto" novalidate>
                 <button type="submit" class="flex gap-2 items-center bg-billmora-primary-500 hover:bg-billmora-primary-600 ml-auto px-3 py-2 text-white rounded-lg transition-colors ease-in-out duration-150 cursor-pointer">
                     <x-lucide-download class="w-5 h-auto" />
                     {{ __('client/invoices.download_label') }}
@@ -110,7 +110,7 @@
                 <div class="m-6 mb-0 p-4 bg-white border-2 border-billmora-neutral-100 rounded-xl">
                     <span class="block text-sm font-semibold text-slate-600 mb-2">
                         {{ __('client/invoices.credit.available') }} <span class="text-billmora-primary-500">{{ Currency::format($creditBalance, $invoice->currency) }}</span></span>
-                    <form action="{{ route('client.invoices.settle', ['invoice' => $invoice->invoice_number]) }}" method="POST">
+                    <form action="{{ route('client.invoices.settle', ['invoice' => $invoice->invoice_number]) }}" method="POST" novalidate>
                         @csrf
                         <button type="submit" class="w-full bg-green-500 hover:bg-green-600 px-3 py-2 text-white font-semibold rounded-lg transition-colors cursor-pointer">
                             {{ __('client/invoices.credit.submit_payment') }}
@@ -119,7 +119,7 @@
                 </div>
             @endif
             @if($invoice->amount_due > 0)
-                <form action="{{ route('client.invoices.pay', ['invoice' => $invoice->invoice_number]) }}" class="grid gap-6 p-6">
+                <form action="{{ route('client.invoices.pay', ['invoice' => $invoice->invoice_number]) }}" class="grid gap-6 p-6" novalidate>
                     <x-client::select
                         name="payment_method"
                         label="{{ __('client/invoices.payment_label') }}"

@@ -50,6 +50,7 @@
                 });
             }
         }"
+    novalidate
     >
         @csrf
         @method('PUT')

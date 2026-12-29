@@ -45,7 +45,7 @@
             @if (!$user->isEmailVerified())
                 <x-admin::alert variant="warning" title="{{ __('admin/users.email_verification_alert_label') }}">
                     {{ __('admin/users.email_verification_alert_helper') }}
-                    <form action="{{ route('admin.users.verify', ['user' => $user->id]) }}" method="POST" class="ml-auto">
+                    <form action="{{ route('admin.users.verify', ['user' => $user->id]) }}" method="POST" class="ml-auto" novalidate>
                         @csrf
                         <button type="submit"
                             class="bg-billmora-primary-500 hover:bg-billmora-primary-600 px-3 py-2 text-white font-semibold rounded-lg transition duration-150 cursor-pointer">{{ __('admin/users.marked_as_verified') }}</button>
@@ -231,7 +231,7 @@
                 <x-admin::modal.content modal="deleteModal-{{ $user->id }}" variant="danger" size="xl" position="centered"
                     title="{{ __('common.delete_modal_title') }}"
                     description="{{ __('common.delete_modal_description', ['item' => $user->email]) }}">
-                    <form action="{{ route('admin.users.destroy', ['user' => $user->id]) }}" method="POST">
+                    <form action="{{ route('admin.users.destroy', ['user' => $user->id]) }}" method="POST" novalidate>
                         @csrf
                         @method('DELETE')
                         <div class="flex justify-end gap-2 mt-4">
@@ -249,7 +249,7 @@
                 <x-admin::modal.content modal="impersonateModal-{{ $user->id }}" variant="info" size="xl" position="centered"
                     title="{{ __('admin/users.impersonate_confirm_title') }}"
                     description="{{ __('admin/users.impersonate_confirm_description', ['name' => $user->fullname, 'email' => $user->email]) }}">
-                    <form action="{{ route('admin.users.impersonate', ['user' => $user->id]) }}" method="POST">
+                    <form action="{{ route('admin.users.impersonate', ['user' => $user->id]) }}" method="POST" novalidate>
                         @csrf
                         <div class="flex justify-end gap-2 mt-4">
                             <x-admin::modal.trigger type="button" variant="close"

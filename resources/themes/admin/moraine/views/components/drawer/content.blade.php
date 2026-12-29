@@ -54,7 +54,7 @@
   </div>
 
   {{-- Form content --}}
-  <form action="{{ $action }}" method="{{ $method }}" class="flex-1 flex flex-col overflow-hidden m-0">
+  <form action="{{ $action }}" method="{{ $method }}" class="flex-1 flex flex-col overflow-hidden m-0" novalidate>
     <div class="flex-1 overflow-y-auto p-6 space-y-5">
       {{ $slot }}
     </div>

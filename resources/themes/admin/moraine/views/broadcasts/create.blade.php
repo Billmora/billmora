@@ -3,7 +3,7 @@
 @section('title', 'Broadcast Create')
 
 @section('body')
-<form action="{{ route('admin.broadcasts.store') }}" method="POST" class="flex flex-col gap-5">
+<form action="{{ route('admin.broadcasts.store') }}" method="POST" class="flex flex-col gap-5" novalidate>
     @csrf
     <div class="grid gap-4 bg-white p-8 border-2 border-billmora-neutral-100 rounded-2xl">
         <x-admin::input type="text" name="broadcast_subject" label="{{ __('admin/broadcasts.subject_label') }}" helper="{{ __('admin/broadcasts.subject_helper') }}" value="{{ old('broadcast_subject') }}" required />

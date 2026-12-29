@@ -3,7 +3,7 @@
 @section('title', 'Tax Create - Tax')
 
 @section('body')
-<form action="{{ route('admin.settings.taxes.store') }}" method="POST" class="flex flex-col gap-5">
+<form action="{{ route('admin.settings.taxes.store') }}" method="POST" class="flex flex-col gap-5" novalidate>
     @csrf
     <div class="grid gap-4 bg-white p-8 border-2 border-billmora-neutral-100 rounded-2xl">
         <div class="grid grid-cols-none md:grid-cols-2 gap-4">

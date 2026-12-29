@@ -1,4 +1,4 @@
-<form action="{{ route('admin.registrants.update', ['registrant' => $registrant->id]) }}" method="POST" class="w-full lg:w-5/7 flex flex-col gap-5">
+<form action="{{ route('admin.registrants.update', ['registrant' => $registrant->id]) }}" method="POST" class="w-full lg:w-5/7 flex flex-col gap-5" novalidate>
     @csrf
     @method('PUT')
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 bg-white p-8 border-2 border-billmora-neutral-100 rounded-2xl">

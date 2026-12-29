@@ -8,6 +8,7 @@
     method="POST" 
     class="flex flex-col gap-5"
     x-data="{ selectedProvider: '{{ old('instance_provider', '') }}' }"
+    novalidate
 >
     @csrf
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full h-fit bg-white p-8 border-2 border-billmora-neutral-100 rounded-2xl">

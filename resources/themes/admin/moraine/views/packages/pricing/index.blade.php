@@ -110,7 +110,7 @@
                     description="{{ __('common.delete_modal_description', ['item' => $price->name]) }}">
                     <form
                         action="{{ route('admin.packages.pricing.destroy', ['package' => $package->id, 'pricing' => $price->id]) }}"
-                        method="POST">
+                        method="POST" novalidate>
                         @csrf
                         @method('DELETE')
                         <div class="flex justify-end gap-2 mt-4">

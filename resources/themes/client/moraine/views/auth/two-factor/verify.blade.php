@@ -18,7 +18,7 @@
                     @if (session('error'))
                         <x-client::alert variant="danger" title="{{ session('error') }}" />
                     @endif
-                    <form action="{{ route('client.two-factor.verify.store') }}" method="POST" class="flex flex-col gap-4 bg-white w-full p-8 rounded-xl border-2 border-billmora-neutral-100">
+                    <form action="{{ route('client.two-factor.verify.store') }}" method="POST" class="flex flex-col gap-4 bg-white w-full p-8 rounded-xl border-2 border-billmora-neutral-100" novalidate>
                         @csrf
                         <div class="flex flex-col gap-2">
                             <h2 class="text-xl text-center text-slate-700 font-bold">{{ __('auth.2fa.verify.title') }}</h2>

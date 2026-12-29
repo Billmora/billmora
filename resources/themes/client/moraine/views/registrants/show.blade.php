@@ -122,7 +122,7 @@
                                     description="{{ __('common.confirm_modal_description', ['item' => $action['label']]) }}">
                                     <form
                                         action="{{ route('client.registrants.registrar.handle', ['registrant' => $registrant->registrant_number, 'slug' => $slug]) }}"
-                                        method="POST">
+                                        method="POST" novalidate>
                                         @csrf
                                         @if(in_array(strtoupper($action['method'] ?? 'POST'), ['PUT', 'PATCH', 'DELETE']))
                                             @method(strtoupper($action['method']))

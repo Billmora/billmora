@@ -1,4 +1,4 @@
-<form action="{{ route('client.checkout.cart.add') }}" method="POST" class="flex flex-col lg:flex-row gap-5">
+<form action="{{ route('client.checkout.cart.add') }}" method="POST" class="flex flex-col lg:flex-row gap-5" novalidate>
     @csrf
     <div class="w-full lg:w-2/3 h-fit grid gap-4">
         <div class="bg-white p-8 border-2 border-billmora-neutral-100 rounded-2xl">

@@ -7,6 +7,7 @@
     action="{{ route('admin.modules.update', $module) }}" 
     method="POST" 
     class="flex flex-col gap-5"
+    novalidate
 >
     @csrf
     @method('PUT')

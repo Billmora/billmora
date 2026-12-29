@@ -29,11 +29,11 @@
                             @endforeach
                         </div>
                         <div class="flex gap-2 ml-auto">
-                            <form action="{{ route('client.two-factor.backup.download') }}" method="POST">
+                            <form action="{{ route('client.two-factor.backup.download') }}" method="POST" novalidate>
                                 @csrf
                                 <button type="submit" class="bg-billmora-primary-500 border-2 border-billmora-primary-500 hover:bg-billmora-primary-600 hover:border-billmora-primary-600 ml-auto px-3 py-2 text-white font-semibold rounded-lg transition duration-150 cursor-pointer">{{ __('common.download') }}</button>
                             </form>
-                            <form action="{{ route('client.two-factor.backup.store') }}" method="POST">
+                            <form action="{{ route('client.two-factor.backup.store') }}" method="POST" novalidate>
                                 @csrf
                                 <button type="submit" class="bg-billmora-neutral-50 border-2 border-billmora-primary-500 hover:bg-billmora-primary-600 px-3 py-2 text-billmora-primary-500 hover:text-white rounded-lg transition-colors ease-in-out duration-150 cursor-pointer">{{ __('common.continue') }}</button>
                             </form>

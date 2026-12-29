@@ -4,7 +4,7 @@
     <div class="flex flex-col gap-5" x-data="{ editing: null }">
         <div class="bg-white p-8 border-2 border-billmora-neutral-100 rounded-2xl">
             <h2 class="text-xl font-bold text-slate-700 mb-4">{{ __('client/registrants.dns_label') }}</h2>
-            <form action="{{ route('client.registrants.dns.store', $registrant->registrant_number) }}" method="POST" class="grid gap-4">
+            <form action="{{ route('client.registrants.dns.store', $registrant->registrant_number) }}" method="POST" class="grid gap-4" novalidate>
                 @csrf
                 <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                     <x-client::input
@@ -78,7 +78,7 @@
                                             <button type="button" @click="editing = {{ $index }}" class="text-billmora-primary-500 hover:text-billmora-primary-600 cursor-pointer">
                                                 {{ __('common.edit') }}
                                             </button>
-                                            <form action="{{ route('client.registrants.dns.destroy', $registrant->registrant_number) }}" method="POST" class="inline">
+                                            <form action="{{ route('client.registrants.dns.destroy', $registrant->registrant_number) }}" method="POST" class="inline" novalidate>
                                                 @csrf
                                                 @method('DELETE')
                                                 <input type="hidden" name="id" value="{{ $record['id'] ?? '' }}">
@@ -94,7 +94,7 @@
                                 </tr>
                                 <tr x-show="editing === {{ $index }}" x-cloak>
                                     <td colspan="5" class="px-6 py-4 bg-white">
-                                        <form action="{{ route('client.registrants.dns.update', $registrant->registrant_number) }}" method="POST" class="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
+                                        <form action="{{ route('client.registrants.dns.update', $registrant->registrant_number) }}" method="POST" class="grid grid-cols-1 md:grid-cols-5 gap-3 items-end" novalidate>
                                             @csrf
                                             @method('PUT')
                                             <input type="hidden" name="id" value="{{ $record['id'] ?? '' }}">

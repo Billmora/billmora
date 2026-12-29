@@ -6,7 +6,7 @@
 <div class="flex flex-col gap-4">
     <div class="flex flex-col md:flex-row gap-4 justify-between items-center">
         <div class="w-full md:w-100">
-            <form action="{{ route('admin.themes') }}" method="GET" class="relative inline-block max-w-150 w-full group">
+            <form action="{{ route('admin.themes') }}" method="GET" class="relative inline-block max-w-150 w-full group" novalidate>
                 <div class="absolute top-1/2 -translate-y-1/2 left-2.5 pointer-events-none">
                     <x-lucide-search class="w-5 h-auto text-slate-500 group-focus-within:text-billmora-primary-500" />
                 </div>
@@ -102,7 +102,7 @@
                 </div>
             @endforeach
         </div>
-        <form action="{{ route('admin.themes.activate') }}" method="POST" class="w-full md:w-1/3 h-fit grid gap-4 bg-white p-8 border-2 border-billmora-neutral-100 rounded-2xl md:sticky top-28 right-0 shrink-0">
+        <form action="{{ route('admin.themes.activate') }}" method="POST" class="w-full md:w-1/3 h-fit grid gap-4 bg-white p-8 border-2 border-billmora-neutral-100 rounded-2xl md:sticky top-28 right-0 shrink-0" novalidate>
             @csrf
             <h3 class="text-xl font-semibold text-slate-600">{{ __('admin/themes.active_theme') }}</h3>
             @foreach (['admin', 'client', 'portal', 'email', 'invoice'] as $type)
@@ -137,7 +137,7 @@
                 position="centered"
                 title="{{ __('common.uninstall_modal_title') }}"
                 description="{{ __('common.uninstall_modal_description', ['item' => $theme['name']]) }}">
-                <form action="{{ route('admin.themes.uninstall', ['theme' => $theme['id']]) }}" method="POST">
+                <form action="{{ route('admin.themes.uninstall', ['theme' => $theme['id']]) }}" method="POST" novalidate>
                     @csrf
                     @method('DELETE')
                     <div class="flex justify-end gap-2 mt-4">
@@ -157,7 +157,7 @@
                 position="centered"
                 title="{{ __('common.update_modal_title') }}"
                 description="{{ __('common.update_modal_description', ['item' => $theme['name']]) }}">
-                <form action="{{ route('admin.themes.update', ['theme' => $theme['id']]) }}" method="POST" enctype="multipart/form-data">
+                <form action="{{ route('admin.themes.update', ['theme' => $theme['id']]) }}" method="POST" enctype="multipart/form-data" novalidate>
                     @csrf
                     <div class="flex items-center justify-center w-full">
                         <label 
@@ -227,7 +227,7 @@
             size="xl"
             title="{{ __('common.install_modal_title') }}"
             description="{{ __('common.install_modal_description', ['item' => __('admin/navigation.themes')]) }}">
-            <form action="{{ route('admin.themes.install') }}" method="POST" enctype="multipart/form-data">
+            <form action="{{ route('admin.themes.install') }}" method="POST" enctype="multipart/form-data" novalidate>
                 @csrf
                 <div class="flex items-center justify-center w-full">
                     <label 

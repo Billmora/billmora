@@ -78,7 +78,7 @@
         <span class="font-semibold">{{ __('common.page.client') }}</span>
       </a>
       <hr class="border-t-2 border-billmora-neutral-100 my-2">
-      <form action="{{ route('client.logout.store') }}" method="POST">
+      <form action="{{ route('client.logout.store') }}" method="POST" novalidate>
         @csrf
         <button class="w-full flex gap-2 items-center hover:bg-red-400 px-3 py-3 rounded-lg text-slate-600 hover:text-white transition-colors duration-300 cursor-pointer" role="menuitem">
           <x-lucide-log-out class="w-5 h-auto" />
@@ -93,7 +93,7 @@
   title="{{ __('preference.title') }}"
   description="{{ __('preference.description') }}"
 >
-  <form action="{{ route('common.preference.update') }}" method="POST" class="space-y-4">
+  <form action="{{ route('common.preference.update') }}" method="POST" class="space-y-4" novalidate>
     @csrf
     <x-admin::select name="language" label="{{ __('preference.language') }}" required>
       @foreach ($langs as $lang)

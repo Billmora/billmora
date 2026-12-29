@@ -4,7 +4,7 @@
     <div class="flex flex-col gap-5" x-data="{ editing: null }">
         <div class="bg-white p-8 border-2 border-billmora-neutral-100 rounded-2xl">
             <h2 class="text-xl font-bold text-slate-700 mb-4">{{ __('client/registrants.child_nameservers_label') }}</h2>
-            <form action="{{ route('client.registrants.child-nameservers.store', $registrant->registrant_number) }}" method="POST" class="grid gap-4">
+            <form action="{{ route('client.registrants.child-nameservers.store', $registrant->registrant_number) }}" method="POST" class="grid gap-4" novalidate>
                 @csrf
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <x-client::input
@@ -54,7 +54,7 @@
                                             <button type="button" @click="editing = {{ $index }}" class="text-billmora-primary-500 hover:text-billmora-primary-600 cursor-pointer">
                                                 {{ __('common.edit') }}
                                             </button>
-                                            <form action="{{ route('client.registrants.child-nameservers.destroy', [$registrant->registrant_number, $hostKey]) }}" method="POST" class="inline">
+                                            <form action="{{ route('client.registrants.child-nameservers.destroy', [$registrant->registrant_number, $hostKey]) }}" method="POST" class="inline" novalidate>
                                                 @csrf
                                                 @method('DELETE')
                                                 <input type="hidden" name="hostname" value="{{ $host['hostname'] }}">
@@ -67,7 +67,7 @@
                                 </tr>
                                 <tr x-show="editing === {{ $index }}" x-cloak>
                                     <td colspan="3" class="px-6 py-4 bg-white">
-                                        <form action="{{ route('client.registrants.child-nameservers.update', [$registrant->registrant_number, $hostKey]) }}" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+                                        <form action="{{ route('client.registrants.child-nameservers.update', [$registrant->registrant_number, $hostKey]) }}" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end" novalidate>
                                             @csrf
                                             @method('PUT')
                                             <x-client::input name="hostname" label="{{ __('client/registrants.child_nameservers.hostname_label') }}" value="{{ $host['hostname'] }}" required />

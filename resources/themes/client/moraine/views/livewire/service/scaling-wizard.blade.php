@@ -1,4 +1,4 @@
-<form action="{{ route('client.services.scaling.store', ['service' => $service->service_number]) }}" method="POST" class="bg-white border-2 border-billmora-neutral-100 rounded-2xl overflow-hidden relative">
+<form action="{{ route('client.services.scaling.store', ['service' => $service->service_number]) }}" method="POST" class="bg-white border-2 border-billmora-neutral-100 rounded-2xl overflow-hidden relative" novalidate>
     @csrf
     <input type="hidden" name="package_id" value="{{ $selectedPackageId }}">
     @if ($step == 1)

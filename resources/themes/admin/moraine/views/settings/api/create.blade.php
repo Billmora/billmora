@@ -3,7 +3,7 @@
 @section('title', 'API Settings - Create Token')
 
 @section('body')
-<form action="{{ route('admin.settings.api.store') }}" method="POST" class="flex flex-col gap-5">
+<form action="{{ route('admin.settings.api.store') }}" method="POST" class="flex flex-col gap-5" novalidate>
     @csrf
     <div class="grid md:grid-cols-2 gap-5">
         <div class="flex flex-col gap-4 bg-white p-8 border-2 border-billmora-neutral-100 rounded-2xl">

@@ -3,7 +3,7 @@
 @section('title', 'Automation Settings - Scheduling')
 
 @section('body')
-<form action="{{ route('admin.settings.automation.scheduling.update') }}" method="POST" class="flex flex-col gap-5">
+<form action="{{ route('admin.settings.automation.scheduling.update') }}" method="POST" class="flex flex-col gap-5" novalidate>
     @csrf
     @method('PATCH')
     <x-admin::tabs 

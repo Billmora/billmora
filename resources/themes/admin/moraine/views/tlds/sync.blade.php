@@ -21,7 +21,7 @@
             </x-admin::alert>
         @else
             <form action="{{ route('admin.tlds.sync') }}" method="GET"
-                class="grid gap-4 bg-white p-6 border-2 border-billmora-neutral-100 rounded-2xl">
+                class="grid gap-4 bg-white p-6 border-2 border-billmora-neutral-100 rounded-2xl" novalidate>
                 <div class="grid md:grid-cols-4 gap-4">
                     <x-admin::select
                         name="registrar_id"
@@ -133,7 +133,7 @@
                         newTlds: @js(array_values(array_column(array_filter($previewRows, fn ($r) => $r['is_new']), 'tld'))),
                         selected: @js(array_values(array_column(array_filter($previewRows, fn ($r) => !$r['is_new']), 'tld'))),
                     }"
-                    class="flex flex-col gap-4">
+                    class="flex flex-col gap-4" novalidate>
                     @csrf
                     <input type="hidden" name="registrar_id" value="{{ $selectedPlugin->id }}">
                     <input type="hidden" name="markup_type" value="{{ $markupType }}">

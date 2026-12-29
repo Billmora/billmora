@@ -1,4 +1,4 @@
-<form action="{{ route('admin.orders.store') }}" method="POST">
+<form action="{{ route('admin.orders.store') }}" method="POST" novalidate>
     @csrf
     <div class="grid gap-4">
         <div wire:key="order-metadata" class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full h-fit bg-white p-8 border-2 border-billmora-neutral-100 rounded-2xl">

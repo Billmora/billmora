@@ -4,10 +4,10 @@
     
 @section('body')
 <div class="flex flex-col-reverse lg:flex-row gap-5">
-    <form id="cancelApproveForm" action="{{ route('admin.services.cancellations.approve', ['cancellation' => $cancellation->id]) }}" method="POST" class="hidden">
+    <form id="cancelApproveForm" action="{{ route('admin.services.cancellations.approve', ['cancellation' => $cancellation->id]) }}" method="POST" class="hidden" novalidate>
         @csrf
     </form>
-    <form action="{{ route('admin.services.cancellations.reject', ['cancellation' => $cancellation->id]) }}" method="POST" class="w-full lg:w-2/3 h-fit grid gap-4">
+    <form action="{{ route('admin.services.cancellations.reject', ['cancellation' => $cancellation->id]) }}" method="POST" class="w-full lg:w-2/3 h-fit grid gap-4" novalidate>
         @csrf
         <div class="grid gap-4 bg-white p-8 border-billmora-neutral-100 rounded-2xl">
             @if ($cancellation->status !== 'pending')

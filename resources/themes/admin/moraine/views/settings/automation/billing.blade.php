@@ -3,7 +3,7 @@
 @section('title', 'Automation Settings - Billing')
 
 @section('body')
-<form action="{{ route('admin.settings.automation.billing.update') }}" method="POST" class="flex flex-col gap-5">
+<form action="{{ route('admin.settings.automation.billing.update') }}" method="POST" class="flex flex-col gap-5" novalidate>
     @csrf
     @method('PATCH')
     <x-admin::tabs 

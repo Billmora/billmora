@@ -18,7 +18,7 @@
             ],
         ]" 
         active="{{ request()->url() }}" />
-    <form action="{{ route('admin.variants.update', ['variant' => $variant->id]) }}" method="POST" class="flex flex-col gap-5">
+    <form action="{{ route('admin.variants.update', ['variant' => $variant->id]) }}" method="POST" class="flex flex-col gap-5" novalidate>
         @csrf
         @method('PUT')
         <div class="w-full h-fit bg-white p-8 border-2 border-billmora-neutral-100 rounded-2xl space-y-4">

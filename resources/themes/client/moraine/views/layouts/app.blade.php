@@ -14,7 +14,7 @@
             <div class="flex items-center gap-2">
                 <span>{{ __('admin/users.impersonate_banner_text', ['admin' => $impersonating['admin_email']]) }}</span>
             </div>
-            <form action="{{ route('client.impersonate.exit') }}" method="POST">
+            <form action="{{ route('client.impersonate.exit') }}" method="POST" novalidate>
                 @csrf
                 <button type="submit"
                     class="flex items-center gap-1.5 bg-white/20 hover:bg-white/30 px-3 py-1 rounded-lg transition-colors duration-150 cursor-pointer whitespace-nowrap">

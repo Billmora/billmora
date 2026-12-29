@@ -17,7 +17,7 @@
     @endphp
 
     <form action="{{ route('admin.packages.fields.update', ['package' => $package->id, 'field' => $field->id]) }}"
-        method="POST" class="flex flex-col gap-5">
+        method="POST" class="flex flex-col gap-5" novalidate>
         @csrf
         @method('PUT')
         <div class="flex flex-col lg:flex-row gap-5">

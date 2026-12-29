@@ -3,7 +3,7 @@
 @section('title', "Tax Edit - {$tax->name}")
 
 @section('body')
-<form action="{{ route('admin.settings.taxes.update', ['tax' => $tax->id]) }}" method="POST" class="flex flex-col gap-5">
+<form action="{{ route('admin.settings.taxes.update', ['tax' => $tax->id]) }}" method="POST" class="flex flex-col gap-5" novalidate>
     @csrf
     @method('PUT')
     <div class="grid gap-4 bg-white p-8 border-2 border-billmora-neutral-100 rounded-2xl">

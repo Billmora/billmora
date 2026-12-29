@@ -22,7 +22,7 @@
                 </a>
             @endif
         </div>
-        <form action="{{ route('client.account.settings.update') }}" method="POST" class="w-full lg:w-3/4 bg-white p-8 border-2 border-billmora-neutral-100 rounded-xl">
+        <form action="{{ route('client.account.settings.update') }}" method="POST" class="w-full lg:w-3/4 bg-white p-8 border-2 border-billmora-neutral-100 rounded-xl" novalidate>
             @csrf
             @method('PUT')
             <div class="grid gap-6">

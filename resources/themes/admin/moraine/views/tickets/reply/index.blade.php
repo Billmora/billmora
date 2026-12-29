@@ -127,7 +127,7 @@
                             this.attachments = this.attachments.filter(a => a.id !== id);
                         }
                     }
-                }">
+                }" novalidate>
                 @csrf
                 <x-admin::editor.text name="ticket_message" label="{{ __('admin/tickets.ticket_message_label') }}"
                     helper="{{ __('admin/tickets.ticket_message_helper') }}"
@@ -256,7 +256,7 @@
             title="{{ __('common.confirm_modal_title') }}"
             description="{{ __('common.confirm_modal_description', ['item' => __('admin/tickets.ticket_message_label')]) }}">
             <form action="{{ route('admin.tickets.reply.destroy', ['ticket' => $ticket->id, 'message' => $message->id]) }}"
-                method="POST">
+                method="POST" novalidate>
                 @csrf
                 @method('DELETE')
                 <div class="flex justify-end gap-2 mt-4">
@@ -276,7 +276,7 @@
         <x-admin::modal.content modal="closeModal" variant="danger" size="xl" position="centered"
             title="{{ __('common.confirm_modal_title') }}"
             description="{{ __('common.confirm_modal_description', ['item' => $ticket->ticket_number]) }}">
-            <form action="{{ route('admin.tickets.close', ['ticket' => $ticket->id]) }}" method="POST">
+            <form action="{{ route('admin.tickets.close', ['ticket' => $ticket->id]) }}" method="POST" novalidate>
                 @csrf
                 @method('PATCH')
                 <div class="flex justify-end gap-2 mt-4">

@@ -63,7 +63,7 @@
             position="centered"
             title="{{ __('common.delete_modal_title') }}"
             description="{{ __('common.delete_modal_description', ['item' => $tax->name]) }}">
-            <form action="{{ route('admin.settings.taxes.destroy', ['tax' => $tax->id]) }}" method="POST">
+            <form action="{{ route('admin.settings.taxes.destroy', ['tax' => $tax->id]) }}" method="POST" novalidate>
                 @csrf
                 @method('DELETE')
                 <div class="flex justify-end gap-2 mt-4">

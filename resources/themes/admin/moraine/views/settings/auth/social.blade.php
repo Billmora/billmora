@@ -3,7 +3,7 @@
 @section('title', 'Social Sign In Settings - Auth')
 
 @section('body')
-<form action="{{ route('admin.settings.auth.social.update') }}" method="POST" class="flex flex-col gap-5">
+<form action="{{ route('admin.settings.auth.social.update') }}" method="POST" class="flex flex-col gap-5" novalidate>
     @csrf
     @method('PATCH')
     <x-admin::tabs 

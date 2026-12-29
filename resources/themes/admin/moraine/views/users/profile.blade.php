@@ -44,7 +44,7 @@
         ]" 
         active="{{ request()->url() }}"
     />
-    <form action="{{ route('admin.users.profile.update', ['user' => $user->id]) }}" method="POST" class="flex flex-col gap-5">
+    <form action="{{ route('admin.users.profile.update', ['user' => $user->id]) }}" method="POST" class="flex flex-col gap-5" novalidate>
         @csrf
         @method('PUT')
         <div class="flex flex-col lg:flex-row gap-5">

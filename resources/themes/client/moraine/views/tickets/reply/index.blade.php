@@ -121,7 +121,7 @@
                                 this.attachments = this.attachments.filter(a => a.id !== id);
                             }
                         }
-                    }">
+                    }" novalidate>
                     @csrf
                     <x-client::editor.text name="ticket_message" label="{{ __('client/tickets.ticket_message_label') }}"
                         required>{{ old('ticket_message') }}</x-client::editor.text>
@@ -278,7 +278,7 @@
             <x-client::modal.content modal="closeModal" variant="danger" size="xl" position="centered"
                 title="{{ __('common.confirm_modal_title') }}"
                 description="{{ __('common.confirm_modal_description', ['item' => $ticket->ticket_number]) }}">
-                <form action="{{ route('client.tickets.close', ['ticket' => $ticket->ticket_number]) }}" method="POST">
+                <form action="{{ route('client.tickets.close', ['ticket' => $ticket->ticket_number]) }}" method="POST" novalidate>
                     @csrf
                     @method('PATCH')
                     <div class="flex justify-end gap-2 mt-4">

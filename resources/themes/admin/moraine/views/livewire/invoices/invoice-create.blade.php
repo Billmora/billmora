@@ -2,6 +2,7 @@
     action="{{ route('admin.invoices.store') }}" 
     method="POST" 
     class="flex flex-col gap-5"
+    novalidate
 >
     @csrf
     <div class="flex flex-col gap-4 w-full h-fit bg-white p-8 border-2 border-billmora-neutral-100 rounded-2xl">

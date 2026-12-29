@@ -4,7 +4,7 @@
 
 @section('body')
     <form action="{{ route('admin.packages.fields.store', ['package' => $package->id]) }}" method="POST"
-        class="flex flex-col gap-5">
+        class="flex flex-col gap-5" novalidate>
         @csrf
         <div class="flex flex-col lg:flex-row gap-5">
             <div class="w-full lg:w-2/3 h-fit grid gap-4 bg-white p-8 border-2 border-billmora-neutral-100 rounded-2xl">
