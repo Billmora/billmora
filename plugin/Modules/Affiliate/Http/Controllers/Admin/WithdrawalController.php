@@ -5,6 +5,8 @@ namespace Plugins\Modules\Affiliate\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Traits\AuditsSystem;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Plugins\Modules\Affiliate\Models\AffiliateMember;
 use Plugins\Modules\Affiliate\Models\AffiliateWithdrawal;
 
 class WithdrawalController extends Controller
@@ -32,24 +34,34 @@ class WithdrawalController extends Controller
      */
     public function approve(AffiliateWithdrawal $withdrawal)
     {
-        if ($withdrawal->status !== 'pending') {
-            return redirect()->back()->with('error', 'Withdrawal is not pending.');
+        $error = DB::transaction(function () use ($withdrawal) {
+            $lockedWithdrawal = AffiliateWithdrawal::whereKey($withdrawal->id)->lockForUpdate()->first();
+
+            if (!$lockedWithdrawal || $lockedWithdrawal->status !== 'pending') {
+                return 'Withdrawal is not pending.';
+            }
+
+            $member = AffiliateMember::whereKey($lockedWithdrawal->affiliate_member_id)->lockForUpdate()->first();
+
+            if (!$member || (float) $member->balance < (float) $lockedWithdrawal->amount) {
+                return 'Insufficient affiliate balance.';
+            }
+
+            $member->decrement('balance', $lockedWithdrawal->amount);
+
+            $lockedWithdrawal->update([
+                'status'       => 'approved',
+                'processed_at' => now(),
+            ]);
+
+            $this->recordCreate('module.affiliate.withdrawal.approved', $lockedWithdrawal->toArray());
+
+            return null;
+        });
+
+        if ($error !== null) {
+            return redirect()->back()->with('error', $error);
         }
-
-        $member = $withdrawal->member;
-
-        if ((float) $member->balance < (float) $withdrawal->amount) {
-            return redirect()->back()->with('error', 'Insufficient affiliate balance.');
-        }
-
-        $member->decrement('balance', $withdrawal->amount);
-
-        $withdrawal->update([
-            'status'       => 'approved',
-            'processed_at' => now(),
-        ]);
-
-        $this->recordCreate('module.affiliate.withdrawal.approved', $withdrawal->toArray());
 
         return redirect()->back()->with('success', 'Withdrawal approved and balance deducted.');
     }
@@ -59,17 +71,31 @@ class WithdrawalController extends Controller
      */
     public function reject(Request $request, AffiliateWithdrawal $withdrawal)
     {
-        if ($withdrawal->status !== 'pending') {
-            return redirect()->back()->with('error', 'Withdrawal is not pending.');
-        }
-
-        $withdrawal->update([
-            'status'       => 'rejected',
-            'note'         => $request->input('note'),
-            'processed_at' => now(),
+        $validated = $request->validate([
+            'note' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $this->recordCreate('module.affiliate.withdrawal.rejected', $withdrawal->toArray());
+        $rejected = DB::transaction(function () use ($withdrawal, $validated) {
+            $lockedWithdrawal = AffiliateWithdrawal::whereKey($withdrawal->id)->lockForUpdate()->first();
+
+            if (!$lockedWithdrawal || $lockedWithdrawal->status !== 'pending') {
+                return false;
+            }
+
+            $lockedWithdrawal->update([
+                'status'       => 'rejected',
+                'note'         => $validated['note'] ?? null,
+                'processed_at' => now(),
+            ]);
+
+            $this->recordCreate('module.affiliate.withdrawal.rejected', $lockedWithdrawal->toArray());
+
+            return true;
+        });
+
+        if (!$rejected) {
+            return redirect()->back()->with('error', 'Withdrawal is not pending.');
+        }
 
         return redirect()->back()->with('success', 'Withdrawal has been rejected.');
     }

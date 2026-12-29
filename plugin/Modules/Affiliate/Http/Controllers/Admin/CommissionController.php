@@ -5,7 +5,9 @@ namespace Plugins\Modules\Affiliate\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Traits\AuditsSystem;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Plugins\Modules\Affiliate\Models\AffiliateCommission;
+use Plugins\Modules\Affiliate\Models\AffiliateMember;
 
 class CommissionController extends Controller
 {
@@ -32,17 +34,32 @@ class CommissionController extends Controller
      */
     public function approve(AffiliateCommission $commission)
     {
-        if ($commission->status !== 'pending') {
+        $approved = DB::transaction(function () use ($commission) {
+            $lockedCommission = AffiliateCommission::whereKey($commission->id)->lockForUpdate()->first();
+
+            if (!$lockedCommission || $lockedCommission->status !== 'pending') {
+                return false;
+            }
+
+            $member = AffiliateMember::whereKey($lockedCommission->affiliate_member_id)->lockForUpdate()->first();
+
+            if (!$member) {
+                return false;
+            }
+
+            $lockedCommission->update(['status' => 'approved']);
+
+            $member->increment('balance', $lockedCommission->amount);
+            $member->increment('total_earned', $lockedCommission->amount);
+
+            $this->recordCreate('module.affiliate.commission.approved', $lockedCommission->toArray());
+
+            return true;
+        });
+
+        if (!$approved) {
             return redirect()->back()->with('error', 'Commission is not pending.');
         }
-
-        $commission->update(['status' => 'approved']);
-
-        $member = $commission->member;
-        $member->increment('balance', $commission->amount);
-        $member->increment('total_earned', $commission->amount);
-
-        $this->recordCreate('module.affiliate.commission.approved', $commission->toArray());
 
         return redirect()->back()->with('success', 'Commission approved and balance updated.');
     }
@@ -52,13 +69,23 @@ class CommissionController extends Controller
      */
     public function reject(AffiliateCommission $commission)
     {
-        if ($commission->status !== 'pending') {
+        $rejected = DB::transaction(function () use ($commission) {
+            $lockedCommission = AffiliateCommission::whereKey($commission->id)->lockForUpdate()->first();
+
+            if (!$lockedCommission || $lockedCommission->status !== 'pending') {
+                return false;
+            }
+
+            $lockedCommission->update(['status' => 'rejected']);
+
+            $this->recordCreate('module.affiliate.commission.rejected', $lockedCommission->toArray());
+
+            return true;
+        });
+
+        if (!$rejected) {
             return redirect()->back()->with('error', 'Commission is not pending.');
         }
-
-        $commission->update(['status' => 'rejected']);
-
-        $this->recordCreate('module.affiliate.commission.rejected', $commission->toArray());
 
         return redirect()->back()->with('success', 'Commission has been rejected.');
     }
