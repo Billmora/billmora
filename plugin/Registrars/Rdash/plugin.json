@@ -1,0 +1,8 @@
+{
+    "name": "RDASH (RNA.id)",
+    "provider": "Rdash",
+    "type": "registrar",
+    "version": "1.0.0",
+    "description": "Register, transfer, renew, and manage domains via the RDASH / RNA.id Open API v1.",
+    "author": "Billmora Team"
+}
