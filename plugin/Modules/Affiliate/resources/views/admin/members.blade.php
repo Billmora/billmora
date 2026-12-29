@@ -29,7 +29,7 @@
 
     <div class="flex flex-col md:flex-row gap-4 justify-between items-center">
         <div class="w-full md:w-100">
-            <form action="{{ route('admin.modules.affiliate.members') }}" method="GET" class="relative inline-block max-w-150 w-full group">
+            <form action="{{ route('admin.modules.affiliate.members') }}" method="GET" class="relative inline-block max-w-150 w-full group" novalidate>
                 <div class="absolute top-1/2 -translate-y-1/2 left-2.5 pointer-events-none">
                     <x-lucide-search class="w-5 h-auto text-slate-500 group-focus-within:text-billmora-primary-500" />
                 </div>
@@ -74,12 +74,12 @@
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-end text-sm font-medium space-x-2">
                                 @if($member->status === 'active')
-                                    <form action="{{ route('admin.modules.affiliate.members.suspend', $member) }}" method="POST" class="inline">
+                                    <form action="{{ route('admin.modules.affiliate.members.suspend', $member) }}" method="POST" class="inline" novalidate>
                                         @csrf
                                         <button type="submit" class="text-red-400 hover:text-red-500 font-semibold cursor-pointer">Suspend</button>
                                     </form>
                                 @else
-                                    <form action="{{ route('admin.modules.affiliate.members.activate', $member) }}" method="POST" class="inline">
+                                    <form action="{{ route('admin.modules.affiliate.members.activate', $member) }}" method="POST" class="inline" novalidate>
                                         @csrf
                                         <button type="submit" class="text-green-500 hover:text-green-600 font-semibold cursor-pointer">Activate</button>
                                     </form>

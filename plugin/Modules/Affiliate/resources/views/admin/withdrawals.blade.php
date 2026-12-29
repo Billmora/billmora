@@ -68,11 +68,11 @@
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-800">{{ $withdrawal->created_at->format(Billmora::getGeneral('company_date_format')) }}</td>
                             <td class="px-6 py-4 whitespace-nowrap text-end text-sm font-medium space-x-2">
                                 @if($withdrawal->status === 'pending')
-                                    <form action="{{ route('admin.modules.affiliate.withdrawals.approve', $withdrawal) }}" method="POST" class="inline">
+                                    <form action="{{ route('admin.modules.affiliate.withdrawals.approve', $withdrawal) }}" method="POST" class="inline" novalidate>
                                         @csrf
                                         <button type="submit" class="text-green-500 hover:text-green-600 font-semibold cursor-pointer">Approve</button>
                                     </form>
-                                    <form action="{{ route('admin.modules.affiliate.withdrawals.reject', $withdrawal) }}" method="POST" class="inline">
+                                    <form action="{{ route('admin.modules.affiliate.withdrawals.reject', $withdrawal) }}" method="POST" class="inline" novalidate>
                                         @csrf
                                         <button type="submit" class="text-red-400 hover:text-red-500 font-semibold cursor-pointer">Reject</button>
                                     </form>

@@ -7,7 +7,7 @@
     <!-- Instance Selector & Refresh -->
     <div class="flex flex-col md:flex-row gap-4 justify-between items-center w-full bg-white p-6 border-2 border-billmora-neutral-100 rounded-2xl">
         <div class="w-full md:w-1/3">
-            <form action="{{ route('admin.provisionings.proxmox.nodes.index') }}" method="GET" class="flex gap-4 w-full">
+            <form action="{{ route('admin.provisionings.proxmox.nodes.index') }}" method="GET" class="flex gap-4 w-full" novalidate>
                 <x-admin::select name="instance_id" onchange="this.form.submit()">
                     @foreach($instances as $instance)
                         <option value="{{ $instance->id }}" @selected($selectedInstance->id == $instance->id)>

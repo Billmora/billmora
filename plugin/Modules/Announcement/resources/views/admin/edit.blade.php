@@ -9,7 +9,7 @@
         <p class="text-slate-500 text-sm">Update the announcement details below.</p>
     </div>
 
-    <form action="{{ route('admin.modules.announcement.update', $post) }}" method="POST" class="flex flex-col gap-5">
+    <form action="{{ route('admin.modules.announcement.update', $post) }}" method="POST" class="flex flex-col gap-5" novalidate>
         @csrf
         @method('PUT')
         

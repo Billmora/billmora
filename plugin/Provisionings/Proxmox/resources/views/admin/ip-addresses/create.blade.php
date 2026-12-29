@@ -9,7 +9,7 @@
     </div>
 
     <div class="w-full bg-white p-8 border-2 border-billmora-neutral-100 rounded-2xl">
-        <form action="{{ route('admin.provisionings.proxmox.ip-pools.ips.store', $pool) }}" method="POST" class="flex flex-col gap-6" x-data="{ type: '{{ old('type', 'single') }}' }">
+        <form action="{{ route('admin.provisionings.proxmox.ip-pools.ips.store', $pool) }}" method="POST" class="flex flex-col gap-6" x-data="{ type: '{{ old('type', 'single') }}' }" novalidate>
             @csrf
 
             <div x-on:change="type = $event.target.value">

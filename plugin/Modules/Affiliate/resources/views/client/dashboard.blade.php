@@ -51,7 +51,7 @@
     @if((float) $member->balance > 0)
     <div class="bg-billmora-bg border-2 border-billmora-2 rounded-2xl p-6">
         <h3 class="text-lg font-bold text-slate-700 mb-3">Request Withdrawal</h3>
-        <form action="{{ route('client.modules.affiliate.withdrawal.store') }}" method="POST" class="grid grid-cols-none md:grid-cols-3 gap-4">
+        <form action="{{ route('client.modules.affiliate.withdrawal.store') }}" method="POST" class="grid grid-cols-none md:grid-cols-3 gap-4" novalidate>
             @csrf
             <x-client::input type="number" name="amount" label="Amount" helper="Enter the amount you'd like to withdraw." step="0.01" required />
             <x-client::input type="text" name="method" label="Method" helper="e.g., Bank Transfer, PayPal, Crypto" required />

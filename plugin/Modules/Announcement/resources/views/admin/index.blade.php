@@ -6,7 +6,7 @@
 <div class="flex flex-col gap-4">
     <div class="flex flex-col md:flex-row gap-4 justify-between items-center">
         <div class="w-full md:w-100">
-            <form action="{{ route('admin.modules.announcement.index') }}" method="GET" class="relative inline-block max-w-150 w-full group">
+            <form action="{{ route('admin.modules.announcement.index') }}" method="GET" class="relative inline-block max-w-150 w-full group" novalidate>
                 <div class="absolute top-1/2 -translate-y-1/2 left-2.5 pointer-events-none">
                     <x-lucide-search class="w-5 h-auto text-slate-500 group-focus-within:text-billmora-primary-500" />
                 </div>
@@ -80,7 +80,7 @@
                 position="centered"
                 title="{{ __('common.delete_modal_title') }}"
                 description="{{ __('common.delete_modal_description', ['item' => $post->title]) }}">
-                <form action="{{ route('admin.modules.announcement.destroy', $post) }}" method="POST">
+                <form action="{{ route('admin.modules.announcement.destroy', $post) }}" method="POST" novalidate>
                     @csrf
                     @method('DELETE')
                     <div class="flex justify-end gap-2 mt-4">

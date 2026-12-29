@@ -17,7 +17,7 @@
             <h2 class="text-xl font-bold text-slate-700">Join Our Affiliate Program</h2>
             <p class="text-slate-500">Share your unique referral link, refer new customers, and earn commissions on their purchases. It's simple and free to join.</p>
         </div>
-        <form action="{{ route('client.modules.affiliate.join') }}" method="POST">
+        <form action="{{ route('client.modules.affiliate.join') }}" method="POST" novalidate>
             @csrf
             <button type="submit" class="bg-billmora-primary-500 hover:bg-billmora-primary-600 px-6 py-3 text-white font-semibold rounded-lg transition-colors ease-in-out duration-150 cursor-pointer">
                 Join Now

@@ -9,7 +9,7 @@
         <p class="text-slate-500 text-sm">Publish a new announcement to your clients.</p>
     </div>
 
-    <form action="{{ route('admin.modules.announcement.store') }}" method="POST" class="flex flex-col gap-5">
+    <form action="{{ route('admin.modules.announcement.store') }}" method="POST" class="flex flex-col gap-5" novalidate>
         @csrf
         <div class="grid gap-4 bg-white p-8 border-2 border-billmora-2 rounded-2xl">
             <x-admin::input type="text" name="title" label="Title" helper="The title of the announcement." value="{{ old('title') }}" required />

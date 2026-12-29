@@ -35,7 +35,7 @@
                                     </x-client::modal.trigger>
 
                                     <x-client::modal.content modal="remove-key-{{ $loop->index }}" variant="danger" title="Remove SSH Key" description="Are you sure you want to remove this SSH key? You will no longer be able to log in using this key.">
-                                        <form action="{{ route('client.services.provisioning.handle', ['service' => $service->service_number, 'slug' => 'remove_ssh_key']) }}" method="POST">
+                                        <form action="{{ route('client.services.provisioning.handle', ['service' => $service->service_number, 'slug' => 'remove_ssh_key']) }}" method="POST" novalidate>
                                             @csrf
                                             <input type="hidden" name="ssh_key" value="{{ $key }}">
                                             <div class="mt-6 flex justify-end gap-3">
@@ -53,7 +53,7 @@
             <hr class="border-t-2 border-billmora-neutral-100 my-2">
             <div>   
                 <h4 class="font-semibold text-slate-700 mb-3">Add New SSH Key</h4>
-                <form action="{{ route('client.services.provisioning.handle', ['service' => $service->service_number, 'slug' => 'add_ssh_key']) }}" method="POST" class="space-y-4">
+                <form action="{{ route('client.services.provisioning.handle', ['service' => $service->service_number, 'slug' => 'add_ssh_key']) }}" method="POST" class="space-y-4" novalidate>
                     @csrf
                     <div>
                         <x-client::textarea name="ssh_key" rows="3" class="font-mono text-sm" placeholder="ssh-rsa AAAAB3Nz... user@device" :required="true" />
