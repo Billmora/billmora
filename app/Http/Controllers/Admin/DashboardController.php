@@ -53,12 +53,11 @@ class DashboardController extends Controller
         $suspendedServices = Service::where('status', 'suspended')->count();
         $totalClients = User::clients()->count();
 
-        $pendingTickets = Ticket::whereIn('status', ['open', 'customer_reply'])->count();
+        $pendingTickets = Ticket::whereIn('status', ['open', 'replied'])->count();
 
         $yearlyInvoices = Invoice::where('status', 'paid')
             ->whereYear('paid_at', $today->year)
-            ->select(DB::raw('MONTH(paid_at) as month'), 'currency', DB::raw('SUM(total) as total_amount'))
-            ->groupBy('month', 'currency')
+            ->select(['paid_at', 'currency', 'total'])
             ->get();
 
         $monthlyRevenueBase = array_fill(1, 12, 0);
@@ -69,10 +68,15 @@ class DashboardController extends Controller
         }
 
         foreach ($yearlyInvoices as $inv) {
+            if (!$inv->paid_at) {
+                continue;
+            }
+
             $invCurrency = $currencies->get($inv->currency);
             $rate = $invCurrency && $invCurrency->base_rate > 0 ? $invCurrency->base_rate : 1;
-            
-            $monthlyRevenueBase[$inv->month] += ($inv->total_amount / $rate);
+            $month = (int) $inv->paid_at->month;
+
+            $monthlyRevenueBase[$month] += ($inv->total / $rate);
         }
 
         $monthlyRevenueData = [];
