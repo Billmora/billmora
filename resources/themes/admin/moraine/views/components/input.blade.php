@@ -52,6 +52,9 @@
             'cursor-text' => ($type !== 'file') && (!$attributes->has('disabled') || $attributes->get('disabled') === false),
         ])
         {{ $attributes->except(['min', 'max', 'required', 'pattern', 'minlength', 'maxlength', 'step']) }}
+        @if ($type === 'number')
+            step="{{ $attributes->get('step', 'any') }}"
+        @endif
     />
 
     @if ($resolvedError)
