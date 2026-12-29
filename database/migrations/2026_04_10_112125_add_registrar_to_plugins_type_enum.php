@@ -12,8 +12,16 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+        $driver = DB::getDriverName();
+
+        if (in_array($driver, ['mysql', 'mariadb'], true)) {
             DB::statement("ALTER TABLE plugins MODIFY type ENUM('provisioning', 'gateway', 'module', 'registrar') NOT NULL");
+            return;
+        }
+
+        if ($driver === 'pgsql') {
+            DB::statement('ALTER TABLE plugins DROP CONSTRAINT IF EXISTS plugins_type_check');
+            DB::statement("ALTER TABLE plugins ADD CONSTRAINT plugins_type_check CHECK (type IN ('provisioning', 'gateway', 'module', 'registrar'))");
             return;
         }
 
@@ -29,8 +37,16 @@ return new class extends Migration
     {
         DB::table('plugins')->where('type', 'registrar')->delete();
 
-        if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+        $driver = DB::getDriverName();
+
+        if (in_array($driver, ['mysql', 'mariadb'], true)) {
             DB::statement("ALTER TABLE plugins MODIFY type ENUM('provisioning', 'gateway', 'module') NOT NULL");
+            return;
+        }
+
+        if ($driver === 'pgsql') {
+            DB::statement('ALTER TABLE plugins DROP CONSTRAINT IF EXISTS plugins_type_check');
+            DB::statement("ALTER TABLE plugins ADD CONSTRAINT plugins_type_check CHECK (type IN ('provisioning', 'gateway', 'module'))");
             return;
         }
 
