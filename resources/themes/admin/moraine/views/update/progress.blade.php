@@ -63,7 +63,7 @@
                     type="button"
                     x-on:click="copyLogs()"
                     x-show="logs.length > 0"
-                    class="inline-flex items-center gap-1.5 shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-billmora-neutral-100 hover:bg-billmora-neutral-200 text-slate-600 transition-colors cursor-pointer"
+                    class="inline-flex items-center gap-1.5 shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-billmora-neutral-50 border-2 border-billmora-neutral-200 hover:bg-billmora-neutral-100 text-slate-700 transition-colors cursor-pointer"
                 >
                     <x-lucide-copy class="w-3.5 h-3.5" />
                     <span x-text="copied ? @js(__('admin/update.progress.copied')) : @js(__('admin/update.progress.copy_log'))"></span>
@@ -134,7 +134,7 @@
                 type="button"
                 x-show="state === 'completed'"
                 x-on:click="window.location.reload()"
-                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm bg-billmora-neutral-100 hover:bg-billmora-neutral-200 text-slate-600 transition-colors cursor-pointer"
+                class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg font-semibold text-sm bg-billmora-neutral-50 border-2 border-billmora-neutral-200 hover:bg-billmora-neutral-100 text-slate-700 transition-colors cursor-pointer"
             >
                 <x-lucide-refresh-cw class="w-4 h-4" />
                 {{ __('admin/update.progress.reload') }}
@@ -143,7 +143,7 @@
                 @csrf
                 <button
                     type="submit"
-                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm text-white bg-billmora-primary-500 hover:bg-billmora-primary-600 transition-colors cursor-pointer"
+                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg font-semibold text-sm text-white bg-billmora-primary-500 hover:bg-billmora-primary-600 transition-colors cursor-pointer"
                 >
                     {{ __('admin/update.progress.dismiss') }}
                 </button>
