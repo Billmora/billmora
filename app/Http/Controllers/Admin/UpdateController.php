@@ -8,7 +8,6 @@ use App\Services\UpdateService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
-use Symfony\Component\Process\PhpExecutableFinder;
 
 class UpdateController extends Controller
 {
@@ -21,18 +20,28 @@ class UpdateController extends Controller
     {
         $this->middleware('permission:update.view')->only(['index', 'check']);
 
-        // progress() and status() require execute permission as they expose internal update state
-        $this->middleware('permission:update.execute')->only(['execute', 'progress', 'status']);
+        // progress(), status(), and dismiss() require execute permission as they expose/manage update state
+        $this->middleware('permission:update.execute')->only(['execute', 'progress', 'status', 'dismiss']);
     }
 
     /**
-     * Display the system update page.
+     * Display the system update page (shows live progress view when an update is active or recently finished).
      *
      * @param \App\Services\UpdateService $updateService
      * @return \Illuminate\View\View
      */
     public function index(UpdateService $updateService)
     {
+        $status = UpdateService::readStatus();
+
+        if (in_array($status['state'] ?? 'idle', ['running', 'completed', 'failed', 'stale'], true)
+            && Auth::user()?->can('update.execute')) {
+            return view('admin::update.progress', [
+                'initialStatus' => $status,
+                'initialLogs' => UpdateService::readLogs(),
+            ]);
+        }
+
         $release = $updateService->getLatestRelease();
         $currentVersion = $updateService->getCurrentVersion();
         $isUpdateAvailable = $updateService->isUpdateAvailable();
@@ -72,10 +81,10 @@ class UpdateController extends Controller
      */
     public function execute(Request $request, UpdateService $updateService)
     {
-        // Prevent duplicate execution if already running
+        // Prevent duplicate execution if already running (atomic lock + status check)
         $status = UpdateService::readStatus();
         if ($status['state'] === 'running') {
-            return redirect()->route('admin.update.progress');
+            return redirect()->route('admin.update');
         }
 
         // Validate requirements and update availability
@@ -93,6 +102,10 @@ class UpdateController extends Controller
         }
 
         $release = $updateService->getLatestRelease();
+        $targetVersion = isset($release['tag_name']) ? ltrim($release['tag_name'], 'vV') : null;
+
+        // Pre-mark status as running BEFORE spawning to eliminate the double-click race window
+        $updateService->writeStatus('running', $targetVersion);
 
         Audit::system(Auth::id(), 'system.update.started', [
             'from_version' => $updateService->getCurrentVersion(),
@@ -100,19 +113,43 @@ class UpdateController extends Controller
         ]);
 
         // Spawn the artisan command as a truly detached background process
-        $this->spawnUpdateProcess(dryRun: false);
+        if (!$this->spawnUpdateProcess($updateService, dryRun: false)) {
+            $updateService->writeStatus('failed', $targetVersion);
 
-        return redirect()->route('admin.update.progress');
+            return redirect()->route('admin.update')
+                ->with('error', __('admin/update.spawn_failed'));
+        }
+
+        return redirect()->route('admin.update');
     }
 
     /**
-     * Display the update progress page with real-time log polling.
+     * Redirect legacy progress URL to the unified system update page.
      *
-     * @return \Illuminate\View\View
+     * @return \Illuminate\Http\RedirectResponse
      */
     public function progress()
     {
-        return view('admin::update.progress');
+        return redirect()->route('admin.update');
+    }
+
+    /**
+     * Clear a finished, failed, or stale update state and return to the update overview.
+     *
+     * @param  \App\Services\UpdateService  $updateService
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function dismiss(UpdateService $updateService)
+    {
+        $status = UpdateService::readStatus();
+
+        if (($status['state'] ?? 'idle') === 'running') {
+            return redirect()->route('admin.update');
+        }
+
+        $updateService->cleanupUpdateState();
+
+        return redirect()->route('admin.update');
     }
 
     /**
@@ -150,9 +187,14 @@ class UpdateController extends Controller
      * @param bool $dryRun
      * @return void
      */
-    private function spawnUpdateProcess(bool $dryRun): void
+    private function spawnUpdateProcess(UpdateService $updateService, bool $dryRun): bool
     {
-        $phpBinary = (new PhpExecutableFinder())->find() ?: 'php';
+        if (!$updateService->isProcOpenAvailable()) {
+            Log::channel('single')->error('[SystemUpdate] proc_open is unavailable or disabled');
+            return false;
+        }
+
+        $phpBinary = $updateService->findPhpBinary() ?: 'php';
         $artisan = base_path('artisan');
 
         $command = [$phpBinary, $artisan, 'billmora:update:execute'];
@@ -182,10 +224,13 @@ class UpdateController extends Controller
 
             // Immediately release — the process continues independently
             proc_close($proc);
-        } else {
-            Log::channel('single')->error('[SystemUpdate] Failed to spawn background process', [
-                'command' => $commandString,
-            ]);
+            return true;
         }
+
+        Log::channel('single')->error('[SystemUpdate] Failed to spawn background process', [
+            'command' => $commandString,
+        ]);
+
+        return false;
     }
 }

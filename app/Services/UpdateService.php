@@ -44,9 +44,38 @@ class UpdateService
     public const STATUS_FILE = 'update-status.json';
 
     /**
+     * File path for the exclusive update process lock (survives cache clears).
+     */
+    public const LOCK_FILE = 'update.lock';
+
+    /**
+     * Total number of discrete steps in executeUpdate().
+     */
+    public const TOTAL_STEPS = 9;
+
+    /**
      * Temporary storage path for update files.
      */
     protected string $tempPath;
+
+    /**
+     * Directory holding original copies of overwritten files for rollback.
+     */
+    protected string $backupPath;
+
+    /**
+     * Relative paths backed up during the current update run.
+     *
+     * @var array<int, string>
+     */
+    protected array $backedUpFiles = [];
+
+    /**
+     * Relative paths newly created during the current update run.
+     *
+     * @var array<int, string>
+     */
+    protected array $createdFiles = [];
 
     /**
      * Collected log entries during update process.
@@ -55,9 +84,17 @@ class UpdateService
      */
     protected array $logs = [];
 
+    /**
+     * File handle for the active exclusive lock, if held.
+     *
+     * @var resource|null
+     */
+    protected $lockHandle = null;
+
     public function __construct()
     {
         $this->tempPath = storage_path('app/tmp/update');
+        $this->backupPath = $this->tempPath . '/backup';
     }
 
     /**
@@ -81,18 +118,27 @@ class UpdateService
 
                 if ($response->successful()) {
                     $data = $response->json();
+                    $asset = $this->findTarballAsset($data);
+
                     return [
                         'tag_name' => $data['tag_name'] ?? null,
                         'name' => $data['name'] ?? null,
                         'body' => $data['body'] ?? null,
                         'published_at' => $data['published_at'] ?? null,
                         'html_url' => $data['html_url'] ?? null,
-                        'tarball_url' => $this->findTarballAssetUrl($data),
-                        'asset_size' => $this->findTarballAssetSize($data),
+                        'tarball_url' => $asset['url'] ?? ($data['tarball_url'] ?? null),
+                        'asset_size' => $asset['size'] ?? null,
+                        'asset_sha256' => $asset['sha256'] ?? null,
                     ];
                 }
-            } catch (\Exception $e) {
-                // Return null if API call fails
+
+                Log::channel('single')->warning('[SystemUpdate] GitHub release check returned non-success status', [
+                    'status' => $response->status(),
+                ]);
+            } catch (\Throwable $e) {
+                Log::channel('single')->warning('[SystemUpdate] Failed to check latest release from GitHub', [
+                    'error' => $e->getMessage(),
+                ]);
             }
             return null;
         });
@@ -134,8 +180,20 @@ class UpdateService
      */
     public function checkRequirements(): array
     {
-        $phpBinary = $this->findPhpBinary();
         $composerBinary = $this->findComposerBinary();
+        $freeBytes = @disk_free_space(base_path());
+        $diskSatisfied = $freeBytes !== false && $freeBytes >= 104857600;
+        $procOpenEnabled = $this->isProcOpenAvailable();
+
+        $writableTargets = [
+            base_path(),
+            base_path('vendor'),
+            base_path('bootstrap/cache'),
+            storage_path('app'),
+        ];
+        $allWritable = collect($writableTargets)
+            ->filter(fn ($path) => File::exists($path))
+            ->every(fn ($path) => is_writable($path));
 
         return [
             'php_version' => [
@@ -150,6 +208,12 @@ class UpdateService
                 'current' => class_exists('PharData') ? __('admin/update.requirements.values.enabled') : __('admin/update.requirements.values.disabled'),
                 'satisfied' => class_exists('PharData'),
             ],
+            'proc_open' => [
+                'label' => __('admin/update.requirements.items.proc_open'),
+                'required' => __('admin/update.requirements.values.enabled'),
+                'current' => $procOpenEnabled ? __('admin/update.requirements.values.enabled') : __('admin/update.requirements.values.disabled'),
+                'satisfied' => $procOpenEnabled,
+            ],
             'composer' => [
                 'label' => __('admin/update.requirements.items.composer'),
                 'required' => __('admin/update.requirements.values.available'),
@@ -159,16 +223,35 @@ class UpdateService
             'disk_space' => [
                 'label' => __('admin/update.requirements.items.disk_space'),
                 'required' => '≥ 100 MB',
-                'current' => $this->formatBytes(disk_free_space(base_path())),
-                'satisfied' => disk_free_space(base_path()) >= 104857600,
+                'current' => $freeBytes !== false ? $this->formatBytes($freeBytes) : 'Unknown',
+                'satisfied' => $diskSatisfied,
             ],
             'writable' => [
                 'label' => __('admin/update.requirements.items.writable'),
                 'required' => __('admin/update.requirements.values.writable'),
-                'current' => is_writable(base_path()) ? __('admin/update.requirements.values.writable') : __('admin/update.requirements.values.read_only'),
-                'satisfied' => is_writable(base_path()),
+                'current' => $allWritable ? __('admin/update.requirements.values.writable') : __('admin/update.requirements.values.read_only'),
+                'satisfied' => $allWritable,
             ],
         ];
+    }
+
+    /**
+     * Check whether proc_open is available and not disabled in php.ini.
+     *
+     * @return bool
+     */
+    public function isProcOpenAvailable(): bool
+    {
+        if (!function_exists('proc_open')) {
+            return false;
+        }
+
+        $disabled = array_map(
+            fn ($fn) => strtolower(trim($fn)),
+            explode(',', (string) ini_get('disable_functions'))
+        );
+
+        return !in_array('proc_open', $disabled, true);
     }
 
     /**
@@ -190,38 +273,60 @@ class UpdateService
         set_time_limit(0);
         ignore_user_abort(true);
 
+        $this->backedUpFiles = [];
+        $this->createdFiles = [];
+        $filesApplied = false;
+
         try {
             // Step 1: Enable maintenance mode
+            $this->writeStatus('running', $newVersion, 1);
             $this->log(__('admin/update.steps.maintenance_enabling'), 'running', $onLog);
             if (!$dryRun) $this->enableMaintenance();
             if ($dryRun) sleep(1);
             $this->log(__('admin/update.steps.maintenance_enabled'), 'success', $onLog);
 
             // Step 2: Download release archive
+            $this->writeStatus('running', $newVersion, 2);
             $this->log(__('admin/update.steps.downloading', ['version' => $newVersion]), 'running', $onLog);
-            if (!$dryRun) $archivePath = $this->downloadRelease($release['tarball_url'], $release['asset_size']);
+            if (!$dryRun) {
+                if (empty($release['tarball_url'])) {
+                    throw new \RuntimeException('No downloadable release archive URL found.');
+                }
+                $archivePath = $this->downloadRelease(
+                    $release['tarball_url'],
+                    $release['asset_size'] ?? null,
+                    $release['asset_sha256'] ?? null
+                );
+            }
             if ($dryRun) sleep(2);
             $this->log(__('admin/update.steps.download_complete'), 'success', $onLog);
 
-            // Step 3: Extract and overwrite files
+            // Step 3: Extract and overwrite files (with backup for rollback)
+            $this->writeStatus('running', $newVersion, 3);
             $this->log(__('admin/update.steps.extracting'), 'running', $onLog);
-            if (!$dryRun) $this->extractRelease($archivePath);
+            if (!$dryRun) {
+                $filesApplied = true;
+                $this->extractRelease($archivePath);
+            }
             if ($dryRun) sleep(1);
             $this->log(__('admin/update.steps.extracted'), 'success', $onLog);
 
             // Step 4: Run composer install
+            $this->writeStatus('running', $newVersion, 4);
             $this->log(__('admin/update.steps.composer_installing'), 'running', $onLog);
             if (!$dryRun) $this->runComposerInstall();
             if ($dryRun) sleep(3);
             $this->log(__('admin/update.steps.composer_installed'), 'success', $onLog);
 
             // Step 5: Run database migrations
+            $this->writeStatus('running', $newVersion, 5);
             $this->log(__('admin/update.steps.migrations_running'), 'running', $onLog);
             if (!$dryRun) $this->runMigrations();
             if ($dryRun) sleep(2);
             $this->log(__('admin/update.steps.migrations_complete'), 'success', $onLog);
 
             // Step 6: Clear and rebuild cache
+            $this->writeStatus('running', $newVersion, 6);
             $this->log(__('admin/update.steps.cache_clearing'), 'running', $onLog);
             if (!$dryRun) $this->clearCache();
             if ($dryRun) sleep(1);
@@ -233,18 +338,21 @@ class UpdateService
             $this->log(__('admin/update.steps.optimized'), 'success', $onLog);
 
             // Step 7: Restart queue workers
+            $this->writeStatus('running', $newVersion, 7);
             $this->log(__('admin/update.steps.queue_restarting'), 'running', $onLog);
             if (!$dryRun) $this->restartQueues();
             if ($dryRun) sleep(1);
             $this->log(__('admin/update.steps.queue_restarted'), 'success', $onLog);
 
             // Step 8: Disable maintenance mode
+            $this->writeStatus('running', $newVersion, 8);
             $this->log(__('admin/update.steps.maintenance_disabling'), 'running', $onLog);
             if (!$dryRun) $this->disableMaintenance();
             if ($dryRun) sleep(1);
             $this->log(__('admin/update.steps.maintenance_disabled'), 'success', $onLog);
 
             // Step 9: Cleanup
+            $this->writeStatus('running', $newVersion, 9);
             $this->log(__('admin/update.steps.cleanup'), 'running', $onLog);
             if (!$dryRun) $this->cleanup();
             if ($dryRun) sleep(1);
@@ -260,20 +368,35 @@ class UpdateService
 
             return ['success' => true, 'logs' => $this->logs, 'version' => $newVersion];
 
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             $this->log(__('admin/update.steps.error', ['message' => $e->getMessage()]), 'error', $onLog);
 
-            // Ensure maintenance mode is disabled on failure
             if (!$dryRun) {
+                if ($filesApplied && (!empty($this->backedUpFiles) || !empty($this->createdFiles))) {
+                    try {
+                        $this->log(__('admin/update.steps.rollback_started'), 'warning', $onLog);
+                        $this->rollbackFiles();
+                        $this->log(__('admin/update.steps.rollback_complete'), 'warning', $onLog);
+                    } catch (\Throwable $ex) {
+                        Log::channel('single')->error('[SystemUpdate] Rollback failed', [
+                            'error' => $ex->getMessage(),
+                        ]);
+                    }
+                }
+
+                // Ensure maintenance mode is disabled on failure
                 try {
                     $this->disableMaintenance();
                     $this->log(__('admin/update.steps.maintenance_disabled_after_error'), 'warning', $onLog);
-                } catch (\Exception $ex) {
-                    // Ignore
+                } catch (\Throwable $ex) {
+                    Log::channel('single')->error('[SystemUpdate] Failed to disable maintenance mode after error', [
+                        'error' => $ex->getMessage(),
+                    ]);
                 }
+
                 try {
                     $this->cleanup();
-                } catch (\Exception $ex) {
+                } catch (\Throwable $ex) {
                     // Ignore
                 }
             }
@@ -291,7 +414,7 @@ class UpdateService
      *
      * @throws \RuntimeException
      */
-    protected function downloadRelease(string $url, ?int $expectedSize = null): string
+    protected function downloadRelease(string $url, ?int $expectedSize = null, ?string $expectedSha256 = null): string
     {
         File::ensureDirectoryExists($this->tempPath);
 
@@ -301,6 +424,11 @@ class UpdateService
             ->withHeaders(['User-Agent' => 'Billmora-Update-Service'])
             ->withOptions(['sink' => $archivePath])
             ->get($url);
+
+        if (!$response->successful()) {
+            File::delete($archivePath);
+            throw new \RuntimeException('Failed to download the release archive (HTTP ' . $response->status() . ').');
+        }
 
         if (!File::exists($archivePath) || File::size($archivePath) === 0) {
             throw new \RuntimeException('Failed to download the release archive.');
@@ -312,11 +440,21 @@ class UpdateService
             throw new \RuntimeException('Downloaded file size does not match expected size. File may be corrupted.');
         }
 
+        // Validate SHA-256 digest when provided by GitHub release metadata
+        if ($expectedSha256) {
+            $actualSha256 = hash_file('sha256', $archivePath);
+            if (!hash_equals(strtolower($expectedSha256), strtolower((string) $actualSha256))) {
+                File::delete($archivePath);
+                throw new \RuntimeException('Downloaded archive failed SHA-256 checksum verification.');
+            }
+        }
+
         return $archivePath;
     }
 
     /**
      * Extract the tar.gz release archive and overwrite existing application files.
+     * Existing files are backed up first so they can be restored on failure.
      *
      * @param string $archivePath  Path to the downloaded tar.gz archive.
      * @return void
@@ -331,51 +469,98 @@ class UpdateService
 
         $extractPath = $this->tempPath . '/extracted';
         File::ensureDirectoryExists($extractPath);
+        File::ensureDirectoryExists($this->backupPath);
 
         try {
             $phar = new \PharData($archivePath);
             $phar->extractTo($extractPath, null, true);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             throw new \RuntimeException('Failed to extract release archive: ' . $e->getMessage());
         }
 
         // GitHub tarballs extract into a subdirectory (e.g., "billmora-billmora-abc1234/")
-        // Find the actual source directory
         $dirs = File::directories($extractPath);
-
-        if (count($dirs) === 1) {
-            $sourceDir = $dirs[0];
-        } else {
-            $sourceDir = $extractPath;
-        }
-
-        // Protected files/directories that should NOT be overwritten
-        $protected = ['.env', 'storage', '.git'];
+        $sourceDir = count($dirs) === 1 ? $dirs[0] : $extractPath;
 
         $basePath = base_path();
 
         // Copy files from source to application root
         $items = File::allFiles($sourceDir);
         foreach ($items as $file) {
-            $relativePath = str_replace($sourceDir . DIRECTORY_SEPARATOR, '', $file->getPathname());
+            $relativePath = ltrim(
+                str_replace('\\', '/', str_replace($sourceDir . DIRECTORY_SEPARATOR, '', $file->getPathname())),
+                '/'
+            );
 
-            // Skip protected files
-            $isProtected = false;
-            foreach ($protected as $protectedItem) {
-                if (str_starts_with($relativePath, $protectedItem)) {
-                    $isProtected = true;
-                    break;
-                }
-            }
-
-            if ($isProtected) {
+            // Prevent path traversal and skip protected files/directories
+            if (str_contains($relativePath, '../') || $this->isProtectedPath($relativePath)) {
                 continue;
             }
 
-            $targetPath = $basePath . DIRECTORY_SEPARATOR . $relativePath;
+            $targetPath = $basePath . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relativePath);
+
+            if (File::exists($targetPath)) {
+                $backupTarget = $this->backupPath . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relativePath);
+                File::ensureDirectoryExists(dirname($backupTarget));
+                File::copy($targetPath, $backupTarget);
+                $this->backedUpFiles[] = $relativePath;
+            } else {
+                $this->createdFiles[] = $relativePath;
+            }
 
             File::ensureDirectoryExists(dirname($targetPath));
             File::copy($file->getPathname(), $targetPath);
+        }
+    }
+
+    /**
+     * Determine whether a relative archive path is protected from overwriting.
+     *
+     * @param string $relativePath  Normalized forward-slash relative path.
+     * @return bool
+     */
+    public function isProtectedPath(string $relativePath): bool
+    {
+        $normalized = ltrim(str_replace('\\', '/', $relativePath), '/');
+
+        if ($normalized === '.env') {
+            return true;
+        }
+
+        foreach (['storage/', '.git/'] as $prefix) {
+            if (str_starts_with($normalized, $prefix)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Restore backed-up files and remove newly created files after a failed update.
+     *
+     * @return void
+     */
+    protected function rollbackFiles(): void
+    {
+        $basePath = base_path();
+
+        foreach ($this->backedUpFiles as $relativePath) {
+            $backupTarget = $this->backupPath . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relativePath);
+            $targetPath = $basePath . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relativePath);
+
+            if (File::exists($backupTarget)) {
+                File::ensureDirectoryExists(dirname($targetPath));
+                File::copy($backupTarget, $targetPath);
+            }
+        }
+
+        foreach ($this->createdFiles as $relativePath) {
+            $targetPath = $basePath . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relativePath);
+
+            if (File::exists($targetPath)) {
+                File::delete($targetPath);
+            }
         }
     }
 
@@ -394,7 +579,20 @@ class UpdateService
             throw new \RuntimeException('Composer binary not found. Please install Composer or add it to your PATH.');
         }
 
-        $process = new Process([$composer, 'install', '--no-dev', '--optimize-autoloader', '--no-interaction'], base_path());
+        $env = [];
+        $currentComposerHome = getenv('COMPOSER_HOME');
+        $currentHome = getenv('HOME');
+        if (!$currentComposerHome && (!$currentHome || !is_writable($currentHome))) {
+            $composerHome = storage_path('app/tmp/composer');
+            File::ensureDirectoryExists($composerHome);
+            $env['COMPOSER_HOME'] = $composerHome;
+        }
+
+        $process = new Process(
+            [$composer, 'install', '--no-dev', '--optimize-autoloader', '--no-interaction'],
+            base_path(),
+            !empty($env) ? $env : null
+        );
         $process->setTimeout(300);
         $process->run();
 
@@ -507,54 +705,62 @@ class UpdateService
     }
 
     /**
-     * Find the tar.gz asset download URL from the GitHub release data.
+     * Find the tar.gz asset metadata (URL, size, optional SHA-256 digest) from GitHub release data.
      *
      * @param array $releaseData  Raw GitHub API response data.
-     * @return string|null
+     * @return array{url: string|null, size: int|null, sha256: string|null}
      */
-    protected function findTarballAssetUrl(array $releaseData): ?string
-    {
-        // First, check uploaded assets for a tar.gz file
-        if (!empty($releaseData['assets'])) {
-            foreach ($releaseData['assets'] as $asset) {
-                if (str_ends_with($asset['name'] ?? '', '.tar.gz')) {
-                    return $asset['browser_download_url'];
-                }
-            }
-        }
-
-        // Fallback to the auto-generated tarball URL
-        return $releaseData['tarball_url'] ?? null;
-    }
-
-    /**
-     * Find the tar.gz asset file size from the GitHub release data.
-     *
-     * @param array $releaseData  Raw GitHub API response data.
-     * @return int|null
-     */
-    protected function findTarballAssetSize(array $releaseData): ?int
+    protected function findTarballAsset(array $releaseData): array
     {
         if (!empty($releaseData['assets'])) {
             foreach ($releaseData['assets'] as $asset) {
                 if (str_ends_with($asset['name'] ?? '', '.tar.gz')) {
-                    return $asset['size'] ?? null;
+                    $digest = $asset['digest'] ?? null;
+                    $sha256 = is_string($digest) && str_starts_with($digest, 'sha256:')
+                        ? substr($digest, 7)
+                        : null;
+
+                    return [
+                        'url' => $asset['browser_download_url'] ?? null,
+                        'size' => $asset['size'] ?? null,
+                        'sha256' => $sha256,
+                    ];
                 }
             }
         }
 
-        return null;
+        return [
+            'url' => $releaseData['tarball_url'] ?? null,
+            'size' => null,
+            'sha256' => null,
+        ];
     }
 
     /**
-     * Find the PHP binary path.
+     * Find the PHP CLI binary path (avoiding php-fpm).
      *
      * @return string|null
      */
-    protected function findPhpBinary(): ?string
+    public function findPhpBinary(): ?string
     {
+        if (PHP_SAPI === 'cli' && is_executable(PHP_BINARY)) {
+            return PHP_BINARY;
+        }
+
         $finder = new PhpExecutableFinder();
-        return $finder->find() ?: null;
+        $found = $finder->find();
+
+        if ($found && !str_contains(basename($found), 'fpm')) {
+            return $found;
+        }
+
+        foreach (['/usr/bin/php', '/usr/local/bin/php', 'php'] as $candidate) {
+            if ($candidate === 'php' || is_executable($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return $found ?: null;
     }
 
     /**
@@ -654,25 +860,75 @@ class UpdateService
      *
      * @param string      $state    The process state (running, completed, failed).
      * @param string|null $version  The target version.
+     * @param int|null    $step     Current step index (1..TOTAL_STEPS).
      * @return void
      */
-    public function writeStatus(string $state, ?string $version = null): void
+    public function writeStatus(string $state, ?string $version = null, ?int $step = null): void
     {
         $path = storage_path('app/' . self::STATUS_FILE);
         File::ensureDirectoryExists(dirname($path));
 
+        $existing = [];
+        if (File::exists($path)) {
+            $existing = json_decode(File::get($path), true) ?? [];
+        }
+
         $payload = [
             'state' => $state,
-            'version' => $version,
+            'version' => $version ?? ($existing['version'] ?? null),
+            'step' => $state === 'completed' ? self::TOTAL_STEPS : ($step ?? ($existing['step'] ?? 0)),
+            'total_steps' => self::TOTAL_STEPS,
             'updated_at' => now()->toIso8601String(),
         ];
 
-        // Store start time so we can detect stale running states
+        // Preserve original start time across step updates so elapsed timer stays accurate
         if ($state === 'running') {
-            $payload['started_at'] = now()->toIso8601String();
+            $payload['started_at'] = ($existing['state'] ?? null) === 'running' && !empty($existing['started_at'])
+                ? $existing['started_at']
+                : now()->toIso8601String();
+        } elseif (!empty($existing['started_at'])) {
+            $payload['started_at'] = $existing['started_at'];
         }
 
         File::put($path, json_encode($payload, JSON_PRETTY_PRINT));
+    }
+
+    /**
+     * Acquire a non-blocking exclusive lock for the update process.
+     *
+     * @return bool
+     */
+    public function acquireLock(): bool
+    {
+        $path = storage_path('app/' . self::LOCK_FILE);
+        File::ensureDirectoryExists(dirname($path));
+
+        $handle = @fopen($path, 'c+');
+        if (!is_resource($handle)) {
+            return false;
+        }
+
+        if (!flock($handle, LOCK_EX | LOCK_NB)) {
+            fclose($handle);
+            return false;
+        }
+
+        $this->lockHandle = $handle;
+        return true;
+    }
+
+    /**
+     * Release the update process lock if held.
+     *
+     * @return void
+     */
+    public function releaseLock(): void
+    {
+        if (is_resource($this->lockHandle)) {
+            flock($this->lockHandle, LOCK_UN);
+            fclose($this->lockHandle);
+            $this->lockHandle = null;
+        }
     }
 
     /**
@@ -695,7 +951,7 @@ class UpdateService
         if ($data['state'] === 'running' && isset($data['started_at'])) {
             $startedAt = \Carbon\Carbon::parse($data['started_at']);
             if ($startedAt->diffInMinutes(now()) > 15) {
-                return ['state' => 'failed', 'version' => null, 'stale' => true];
+                return ['state' => 'stale', 'version' => null, 'stale' => true];
             }
         }
 

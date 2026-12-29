@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Route;
  *
  * Prefix: /admin
  */
-Route::group(['prefix' => 'admin', 'middleware' => ['auth', '2fa', 'admin']], function () {
+Route::group(['prefix' => 'admin', 'middleware' => ['auth', '2fa', 'admin', \App\Http\Middleware\RedirectDuringUpdate::class]], function () {
     Route::get('/', [Admin\DashboardController::class, 'index'])->name('admin.dashboard');
     Route::get('/health', [Admin\HealthController::class, 'index'])->name('admin.health');
     Route::post('/reorder', [Admin\ReorderController::class, 'update'])->name('admin.reorder');
@@ -28,6 +28,7 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', '2fa', 'admin']], fu
         Route::post('/execute', [Admin\UpdateController::class, 'execute'])->name('admin.update.execute');
         Route::get('/progress', [Admin\UpdateController::class, 'progress'])->name('admin.update.progress');
         Route::get('/status', [Admin\UpdateController::class, 'status'])->name('admin.update.status');
+        Route::post('/dismiss', [Admin\UpdateController::class, 'dismiss'])->name('admin.update.dismiss');
     });
     
     /**

@@ -31,6 +31,12 @@ class ExecuteSystemUpdate extends Command
     {
         $isDryRun = $this->option('dry-run');
 
+        if (!$updater->acquireLock()) {
+            $this->warn('Another update process is already running.');
+            Log::channel('single')->warning('[SystemUpdate] Skipped duplicate execution due to active lock');
+            return self::FAILURE;
+        }
+
         Log::channel('single')->info('[SystemUpdate] Artisan command started', [
             'dry_run' => $isDryRun,
         ]);
@@ -73,6 +79,8 @@ class ExecuteSystemUpdate extends Command
             ]);
 
             return self::FAILURE;
+        } finally {
+            $updater->releaseLock();
         }
     }
 }
