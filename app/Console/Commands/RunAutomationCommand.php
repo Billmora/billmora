@@ -42,29 +42,29 @@ class RunAutomationCommand extends Command
         $this->comment('1. Dispatching Invoice Generation...');
         AutomationJobs\GenerateRecurringInvoices::dispatch();
 
-        $this->comment('2. Dispatching Auto Credit Payments...');
+        $this->comment('2. Dispatching Domain Renewals...');
+        AutomationJobs\ProcessDomainRenewals::dispatch();
+
+        $this->comment('3. Dispatching Auto Credit Payments...');
         AutomationJobs\ProcessAutoCreditPayments::dispatch();
 
-        $this->comment('3. Dispatching Invoice Reminders...');
+        $this->comment('4. Dispatching Invoice Reminders...');
         AutomationJobs\SendInvoiceReminders::dispatch();
 
-        $this->comment('4. Dispatching Service Suspensions...');
+        $this->comment('5. Dispatching Service Suspensions...');
         AutomationJobs\ProcessServiceSuspensions::dispatch();
 
-        $this->comment('5. Dispatching Service Terminations...');
+        $this->comment('6. Dispatching Service Terminations...');
         AutomationJobs\ProcessServiceTerminations::dispatch();
 
-        $this->comment('6. Dispatching Unpaid Invoice Cancellations...');
+        $this->comment('7. Dispatching Unpaid Invoice Cancellations...');
         AutomationJobs\CancelUnpaidInvoices::dispatch();
 
-        $this->comment('7. Dispatching Auto Cancellations...');
+        $this->comment('8. Dispatching Auto Cancellations...');
         AutomationJobs\ProcessCancellations::dispatch();
 
-        $this->comment('8. Dispatching Ticket Auto-Close...');
+        $this->comment('9. Dispatching Ticket Auto-Close...');
         AutomationJobs\CloseInactiveTickets::dispatch();
-
-        $this->comment('9. Dispatching Domain Renewals...');
-        AutomationJobs\ProcessDomainRenewals::dispatch();
 
         $this->comment('10. Dispatching Data Pruning...');
         AutomationJobs\PruneSystemData::dispatch();
