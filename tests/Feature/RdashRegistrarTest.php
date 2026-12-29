@@ -43,7 +43,6 @@ class RdashRegistrarTest extends TestCase
                 'reseller_id' => '1234',
                 'api_key' => 'super_secret_rdash_key',
                 'sandbox' => false,
-                'enable_whois_privacy' => false,
             ],
         ]);
 
@@ -372,7 +371,7 @@ class RdashRegistrarTest extends TestCase
 
         $this->assertSame('EPP Code: 4oyxcvMDgXp', $this->registrar->handleClientAction($registrant, 'epp_code'));
         $this->assertSame('Domain lock has been enabled.', $this->registrar->handleClientAction($registrant, 'registrar_lock'));
-        $this->assertSame('WHOIS Privacy has been disabled.', $this->registrar->handleClientAction($registrant, 'whois_privacy'));
+        $this->assertArrayNotHasKey('whois_privacy', $this->registrar->getClientAction($registrant));
 
         Http::assertSent(function ($request) {
             return $request->method() === 'POST'

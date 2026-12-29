@@ -2,19 +2,25 @@
 
 namespace Plugins\Registrars\ResellerClub;
 
+use App\Contracts\Registrar\ManagesChildNameservers;
+use App\Contracts\Registrar\ManagesDns;
+use App\Contracts\Registrar\ManagesForwarding;
 use App\Contracts\Registrar\SyncsTldPricing;
+use App\Contracts\Registrar\UsesDefaultNameservers;
 use App\Contracts\Registrar\ValidatesBeforeCart;
+use App\Contracts\Registrar\ViewsWhois;
 use App\Contracts\RegistrarInterface;
 use App\Exceptions\RegistrarException;
 use App\Models\Registrant;
 use App\Support\AbstractPlugin;
 use App\Support\DomainCheckoutContext;
+use Billmora;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
-class ResellerClubRegistrar extends AbstractPlugin implements RegistrarInterface, ValidatesBeforeCart, SyncsTldPricing
+class ResellerClubRegistrar extends AbstractPlugin implements RegistrarInterface, ValidatesBeforeCart, SyncsTldPricing, ManagesDns, ManagesForwarding, ManagesChildNameservers, UsesDefaultNameservers, ViewsWhois
 {
     private const SANDBOX_API_URL = 'https://test.httpapi.com/api';
     private const PRODUCTION_API_URL = 'https://httpapi.com/api';
@@ -95,13 +101,6 @@ class ResellerClubRegistrar extends AbstractPlugin implements RegistrarInterface
                 'default' => false,
                 'rules' => 'boolean',
                 'helper' => 'Enable to use https://test.httpapi.com/api for testing.',
-            ],
-            'enable_whois_privacy' => [
-                'type' => 'toggle',
-                'label' => 'Enable Privacy Protection on Order',
-                'default' => false,
-                'rules' => 'boolean',
-                'helper' => 'Request WHOIS privacy protection on eligible registrations and transfers.',
             ],
             'default_nameservers' => [
                 'type' => 'textarea',
@@ -275,8 +274,6 @@ class ResellerClubRegistrar extends AbstractPlugin implements RegistrarInterface
             throw new RegistrarException('At least two nameservers are required to register a domain with ResellerClub.');
         }
 
-        $protectPrivacy = filter_var($this->getInstanceConfig('enable_whois_privacy', false), FILTER_VALIDATE_BOOLEAN);
-
         $response = $this->request('POST', '/domains/register.json', [
             'domain-name' => strtolower(trim($registrant->domain)),
             'years' => $years,
@@ -287,7 +284,6 @@ class ResellerClubRegistrar extends AbstractPlugin implements RegistrarInterface
             'tech-contact-id' => $contactId,
             'billing-contact-id' => $contactId,
             'invoice-option' => 'NoInvoice',
-            'protect-privacy' => $protectPrivacy ? 'true' : 'false',
         ]);
 
         $orderId = (int) ($response['entityid'] ?? 0);
@@ -299,16 +295,9 @@ class ResellerClubRegistrar extends AbstractPlugin implements RegistrarInterface
         $configuration['rc_order_id'] = $orderId;
         $configuration['rc_customer_id'] = $customerId;
         $configuration['rc_contact_id'] = $contactId;
-        $configuration['whois_privacy'] = $protectPrivacy;
         $configuration['nameservers'] = $nameservers;
 
         $registrant->update(['configuration' => $configuration]);
-
-        Log::info("ResellerClub: Registered domain {$registrant->domain}", [
-            'registrant_id' => $registrant->id,
-            'order_id' => $orderId,
-            'years' => $years,
-        ]);
     }
 
     /**
@@ -322,7 +311,6 @@ class ResellerClubRegistrar extends AbstractPlugin implements RegistrarInterface
         }
 
         [$customerId, $contactId] = $this->resolveCustomerAndContact($registrant);
-        $protectPrivacy = filter_var($this->getInstanceConfig('enable_whois_privacy', false), FILTER_VALIDATE_BOOLEAN);
 
         $params = [
             'domain-name' => strtolower(trim($registrant->domain)),
@@ -333,7 +321,6 @@ class ResellerClubRegistrar extends AbstractPlugin implements RegistrarInterface
             'tech-contact-id' => $contactId,
             'billing-contact-id' => $contactId,
             'invoice-option' => 'NoInvoice',
-            'protect-privacy' => $protectPrivacy ? 'true' : 'false',
         ];
 
         $nameservers = $this->resolveRegistrationNameservers($registrant);
@@ -354,11 +341,6 @@ class ResellerClubRegistrar extends AbstractPlugin implements RegistrarInterface
         $configuration['rc_contact_id'] = $contactId;
 
         $registrant->update(['configuration' => $configuration]);
-
-        Log::info("ResellerClub: Initiated transfer for {$registrant->domain}", [
-            'registrant_id' => $registrant->id,
-            'order_id' => $orderId,
-        ]);
     }
 
     /**
@@ -387,12 +369,6 @@ class ResellerClubRegistrar extends AbstractPlugin implements RegistrarInterface
             'years' => $years,
             'exp-date' => $expTimestamp,
             'invoice-option' => 'NoInvoice',
-        ]);
-
-        Log::info("ResellerClub: Renewed domain {$registrant->domain}", [
-            'registrant_id' => $registrant->id,
-            'order_id' => $orderId,
-            'years' => $years,
         ]);
     }
 
@@ -465,6 +441,455 @@ class ResellerClubRegistrar extends AbstractPlugin implements RegistrarInterface
     }
 
     /**
+     * Reset domain nameservers to plugin default nameservers or general domain settings.
+     *
+     * @return array<int, string>
+     */
+    public function setDefaultNameservers(Registrant $registrant): array
+    {
+        $defaults = $this->resolveDefaultNameserverList();
+        if (count($defaults) < 2) {
+            throw new RegistrarException('Default nameservers are not configured.');
+        }
+
+        $this->setNameservers($registrant, $defaults);
+
+        return $defaults;
+    }
+
+    /**
+     * Resolve configured default nameservers (plugin config first, then general settings).
+     *
+     * @return array<int, string>
+     */
+    private function resolveDefaultNameserverList(): array
+    {
+        $defaultRaw = (string) $this->getInstanceConfig('default_nameservers', '');
+        if (trim($defaultRaw) !== '') {
+            $defaults = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', $defaultRaw) ?: [])));
+            if (count($defaults) >= 2) {
+                return $defaults;
+            }
+        }
+
+        $general = [];
+        for ($i = 1; $i <= 5; $i++) {
+            $ns = trim((string) (Billmora::getGeneral("domain_nameserver_{$i}") ?? ''));
+            if ($ns !== '') {
+                $general[] = $ns;
+            }
+        }
+
+        return count($general) >= 2 ? $general : [];
+    }
+
+    /**
+     * Fetch DNS records across supported types via GET /dns/manage/search-records.json.
+     *
+     * @return array<int, array{id: string|int|null, name: string, type: string, content: string, ttl: int}>
+     */
+    public function getDnsRecords(Registrant $registrant): array
+    {
+        $domain = strtolower(trim($registrant->domain));
+        $records = [];
+
+        foreach (['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS', 'SRV'] as $type) {
+            try {
+                $response = $this->request('GET', '/dns/manage/search-records.json', [
+                    'domain-name' => $domain,
+                    'type' => $type,
+                    'no-of-records' => 50,
+                    'page-no' => 1,
+                ]);
+            } catch (RegistrarException) {
+                continue;
+            }
+
+            if (!is_array($response)) {
+                continue;
+            }
+
+            foreach ($response as $key => $item) {
+                if (in_array((string) $key, ['recsonpage', 'recsindb'], true) || !is_array($item)) {
+                    continue;
+                }
+
+                $value = trim((string) ($item['value'] ?? ''));
+                if ($type === 'MX' && isset($item['priority']) && $item['priority'] !== '') {
+                    $value = trim($item['priority'] . ' ' . $value);
+                }
+
+                $records[] = [
+                    'id' => null,
+                    'name' => trim((string) ($item['host'] ?? '@')) ?: '@',
+                    'type' => $type,
+                    'content' => $value,
+                    'ttl' => max(60, (int) ($item['timetolive'] ?? 7200)),
+                ];
+            }
+        }
+
+        return $records;
+    }
+
+    /**
+     * Add a DNS record via POST /dns/manage/add-{type}-record.json.
+     *
+     * @param  array{name: string, type: string, content: string, ttl: int}  $record
+     */
+    public function addDnsRecord(Registrant $registrant, array $record): void
+    {
+        $type = strtoupper(trim($record['type']));
+        $slug = $this->dnsTypeSlug($type);
+        $params = [
+            'domain-name' => strtolower(trim($registrant->domain)),
+            'host' => trim($record['name']),
+            'ttl' => max(60, (int) ($record['ttl'] ?? 7200)),
+        ];
+
+        $value = trim($record['content']);
+        if ($type === 'MX' && preg_match('/^(\d+)\s+(.+)$/', $value, $matches)) {
+            $params['priority'] = $matches[1];
+            $params['value'] = trim($matches[2]);
+        } else {
+            $params['value'] = $value;
+        }
+
+        $this->request('POST', "/dns/manage/add-{$slug}-record.json", $params);
+    }
+
+    /**
+     * Update a DNS record via POST /dns/manage/modify-{type}-record.json (or delete+add if type/host changed).
+     *
+     * @param  array{
+     *     id?: string|int|null,
+     *     name: string,
+     *     type: string,
+     *     content: string,
+     *     ttl: int,
+     *     original_name?: string|null,
+     *     original_type?: string|null,
+     *     original_content?: string|null,
+     * }  $record
+     */
+    public function updateDnsRecord(Registrant $registrant, array $record): void
+    {
+        $origName = trim((string) ($record['original_name'] ?? $record['name']));
+        $origType = strtoupper(trim((string) ($record['original_type'] ?? $record['type'])));
+        $origContent = trim((string) ($record['original_content'] ?? $record['content']));
+        $newName = trim($record['name']);
+        $newType = strtoupper(trim($record['type']));
+        $newContent = trim($record['content']);
+
+        if ($origName !== $newName || $origType !== $newType) {
+            $this->deleteDnsRecord($registrant, [
+                'name' => $origName,
+                'type' => $origType,
+                'content' => $origContent,
+            ]);
+            $this->addDnsRecord($registrant, [
+                'name' => $newName,
+                'type' => $newType,
+                'content' => $newContent,
+                'ttl' => max(60, (int) ($record['ttl'] ?? 7200)),
+            ]);
+
+            return;
+        }
+
+        $slug = $this->dnsTypeSlug($newType);
+        $currentValue = $origContent;
+        $newValue = $newContent;
+        $params = [
+            'domain-name' => strtolower(trim($registrant->domain)),
+            'host' => $newName,
+            'ttl' => max(60, (int) ($record['ttl'] ?? 7200)),
+        ];
+
+        if ($newType === 'MX') {
+            if (preg_match('/^(\d+)\s+(.+)$/', $origContent, $m)) {
+                $currentValue = trim($m[2]);
+            }
+            if (preg_match('/^(\d+)\s+(.+)$/', $newContent, $m)) {
+                $params['priority'] = $m[1];
+                $newValue = trim($m[2]);
+            }
+        }
+
+        $params['current-value'] = $currentValue;
+        $params['new-value'] = $newValue;
+
+        $this->request('POST', "/dns/manage/modify-{$slug}-record.json", $params);
+    }
+
+    /**
+     * Delete a DNS record via POST /dns/manage/delete-{type}-record.json.
+     *
+     * @param  array{id?: string|int|null, name: string, type: string, content: string}  $record
+     */
+    public function deleteDnsRecord(Registrant $registrant, array $record): void
+    {
+        $type = strtoupper(trim($record['type']));
+        $slug = $this->dnsTypeSlug($type);
+        $value = trim($record['content']);
+        if ($type === 'MX' && preg_match('/^(\d+)\s+(.+)$/', $value, $matches)) {
+            $value = trim($matches[2]);
+        }
+
+        $this->request('POST', "/dns/manage/delete-{$slug}-record.json", [
+            'domain-name' => strtolower(trim($registrant->domain)),
+            'host' => trim($record['name']),
+            'value' => $value,
+        ]);
+    }
+
+    /**
+     * Fetch domain forwarding configuration via GET /domainforward/details.json.
+     *
+     * @return array<int, array{id: string|int, from: string, to: string}>
+     */
+    public function getForwardings(Registrant $registrant): array
+    {
+        $orderId = $this->resolveOrderId($registrant);
+
+        try {
+            $details = $this->request('GET', '/domainforward/details.json', [
+                'order-id' => $orderId,
+            ]);
+        } catch (RegistrarException) {
+            return [];
+        }
+
+        $target = trim((string) ($details['forward'] ?? $details['forward-to'] ?? ''));
+        if ($target === '') {
+            return [];
+        }
+
+        return [
+            ['id' => 'root', 'from' => '@', 'to' => $target],
+        ];
+    }
+
+    /**
+     * Configure domain forwarding via POST /domainforward/manage.json (or activate if inactive).
+     */
+    public function setForwarding(Registrant $registrant, string $from, string $to): void
+    {
+        $orderId = $this->resolveOrderId($registrant);
+        $payload = [
+            'order-id' => $orderId,
+            'forward-to' => trim($to),
+            'url-masking' => 'false',
+            'sub-domain-forwarding' => trim($from) === '*' ? 'true' : 'false',
+            'path-forwarding' => 'true',
+        ];
+
+        try {
+            $this->request('POST', '/domainforward/manage.json', $payload);
+        } catch (RegistrarException) {
+            $this->request('POST', '/domainforward/activate.json', $payload);
+        }
+    }
+
+    /**
+     * Disable domain forwarding via POST /domainforward/disable.json.
+     */
+    public function deleteForwarding(Registrant $registrant, string|int $id): void
+    {
+        $orderId = $this->resolveOrderId($registrant);
+
+        $this->request('POST', '/domainforward/disable.json', [
+            'order-id' => $orderId,
+        ]);
+    }
+
+    /**
+     * Fetch registered child nameservers from GET /domains/details.json?options=All.
+     *
+     * @return array<int, array{id: string|int|null, hostname: string, ip_address: string}>
+     */
+    public function getChildNameservers(Registrant $registrant): array
+    {
+        $orderId = $this->resolveOrderId($registrant);
+        $details = $this->request('GET', '/domains/details.json', [
+            'order-id' => $orderId,
+            'options' => 'All',
+        ]);
+
+        $cnsMap = $details['cns'] ?? [];
+        if (!is_array($cnsMap)) {
+            return [];
+        }
+
+        $domain = strtolower(trim($registrant->domain));
+        $hosts = [];
+
+        foreach ($cnsMap as $fqdn => $ips) {
+            $fqdnLower = strtolower(trim((string) $fqdn));
+            $prefix = str_ends_with($fqdnLower, '.' . $domain)
+                ? substr($fqdnLower, 0, -(strlen($domain) + 1))
+                : $fqdnLower;
+
+            $ipList = is_array($ips) ? $ips : [$ips];
+            foreach ($ipList as $ip) {
+                $ip = trim((string) $ip);
+                if ($ip !== '') {
+                    $hosts[] = [
+                        'id' => $prefix,
+                        'hostname' => $prefix,
+                        'ip_address' => $ip,
+                    ];
+                }
+            }
+        }
+
+        return $hosts;
+    }
+
+    /**
+     * Add a child nameserver via POST /domains/add-cns.json.
+     */
+    public function addChildNameserver(Registrant $registrant, string $hostname, string $ipAddress): void
+    {
+        $orderId = $this->resolveOrderId($registrant);
+        $cns = strtolower(trim($hostname)) . '.' . strtolower(trim($registrant->domain));
+
+        $this->request('POST', '/domains/add-cns.json', [
+            'order-id' => $orderId,
+            'cns' => $cns,
+            'ip' => trim($ipAddress),
+        ]);
+    }
+
+    /**
+     * Update a child nameserver IP address via POST /domains/modify-cns-ip.json.
+     */
+    public function updateChildNameserver(Registrant $registrant, string|int $id, string $hostname, string $ipAddress): void
+    {
+        $orderId = $this->resolveOrderId($registrant);
+        $prefix = strtolower(trim($hostname));
+        $cns = $prefix . '.' . strtolower(trim($registrant->domain));
+
+        $existing = collect($this->getChildNameservers($registrant))
+            ->first(fn (array $row) => $row['hostname'] === $prefix);
+
+        if (!$existing) {
+            throw new RegistrarException("Child nameserver {$cns} was not found in ResellerClub.");
+        }
+
+        $this->request('POST', '/domains/modify-cns-ip.json', [
+            'order-id' => $orderId,
+            'cns' => $cns,
+            'old-ip' => $existing['ip_address'],
+            'new-ip' => trim($ipAddress),
+        ]);
+    }
+
+    /**
+     * Delete a child nameserver IP via POST /domains/delete-cns-ip.json.
+     */
+    public function deleteChildNameserver(Registrant $registrant, string|int $id, string $hostname): void
+    {
+        $orderId = $this->resolveOrderId($registrant);
+        $prefix = strtolower(trim($hostname ?: (string) $id));
+        $cns = $prefix . '.' . strtolower(trim($registrant->domain));
+
+        $existing = collect($this->getChildNameservers($registrant))
+            ->first(fn (array $row) => $row['hostname'] === $prefix);
+
+        if (!$existing) {
+            throw new RegistrarException("Child nameserver {$cns} was not found in ResellerClub.");
+        }
+
+        $this->request('POST', '/domains/delete-cns-ip.json', [
+            'order-id' => $orderId,
+            'cns' => $cns,
+            'ip' => $existing['ip_address'],
+        ]);
+    }
+
+    /**
+     * Map DNS record type to LogicBoxes /dns/manage/{action}-{slug}-record.json path slug.
+     */
+    private function dnsTypeSlug(string $type): string
+    {
+        return match (strtoupper($type)) {
+            'A' => 'ipv4',
+            'AAAA' => 'ipv6',
+            'CNAME' => 'cname',
+            'MX' => 'mx',
+            'TXT' => 'txt',
+            'NS' => 'ns',
+            'SRV' => 'srv',
+            default => throw new RegistrarException("Unsupported DNS record type \"{$type}\" for ResellerClub."),
+        };
+    }
+
+    /**
+     * Fetch structured WHOIS / registration summary via GET /domains/details.json?options=All.
+     *
+     * @return array{
+     *     status: array<int, string>,
+     *     created_at: ?string,
+     *     updated_at: ?string,
+     *     expires_at: ?string,
+     *     nameservers: array<int, string>,
+     *     contacts: array<string, array{name: ?string, organization: ?string, email: ?string, phone: ?string, address: ?string}>,
+     * }
+     */
+    public function getWhois(Registrant $registrant): array
+    {
+        $orderId = $this->resolveOrderId($registrant);
+        $details = $this->request('GET', '/domains/details.json', [
+            'order-id' => $orderId,
+            'options' => 'All',
+        ]);
+
+        $statuses = array_values(array_filter(array_map('strval', (array) ($details['orderstatus'] ?? []))));
+        if (empty($statuses) && !empty($details['currentstatus'])) {
+            $statuses[] = (string) $details['currentstatus'];
+        }
+
+        $contacts = [];
+        foreach (['registrantcontact' => 'registrant', 'admincontact' => 'admin', 'techcontact' => 'tech', 'billingcontact' => 'billing'] as $key => $role) {
+            $c = $details[$key] ?? null;
+            if (!is_array($c)) {
+                continue;
+            }
+
+            $addressParts = array_filter([
+                trim((string) ($c['address1'] ?? '')),
+                trim((string) ($c['city'] ?? '')),
+                trim((string) ($c['state'] ?? '')),
+                trim((string) ($c['zip'] ?? '')),
+                trim((string) ($c['country'] ?? '')),
+            ]);
+
+            $phone = '';
+            if (!empty($c['telnocc']) || !empty($c['telno'])) {
+                $phone = rtrim('+' . ltrim((string) ($c['telnocc'] ?? ''), '+') . '.' . ((string) ($c['telno'] ?? '')), '.');
+            }
+
+            $contacts[$role] = [
+                'name' => trim((string) ($c['name'] ?? '')) ?: null,
+                'organization' => trim((string) ($c['company'] ?? '')) ?: null,
+                'email' => trim((string) ($c['emailaddr'] ?? '')) ?: null,
+                'phone' => $phone !== '' ? $phone : null,
+                'address' => !empty($addressParts) ? implode(', ', $addressParts) : null,
+            ];
+        }
+
+        return [
+            'status' => $statuses,
+            'created_at' => !empty($details['creationtime']) ? Carbon::createFromTimestamp((int) $details['creationtime'])->toDateTimeString() : null,
+            'updated_at' => null,
+            'expires_at' => !empty($details['endtime']) ? Carbon::createFromTimestamp((int) $details['endtime'])->toDateTimeString() : null,
+            'nameservers' => $this->extractNameservers($details),
+            'contacts' => $contacts,
+        ];
+    }
+
+    /**
      * Sync domain status, expiry timestamp, theft protection lock, privacy, and nameservers.
      *
      * @return array{status: string, expires_at: ?string}
@@ -526,19 +951,12 @@ class ResellerClubRegistrar extends AbstractPlugin implements RegistrarInterface
     {
         $config = $registrant->configuration ?? [];
         $isLocked = (bool) ($config['registrar_lock'] ?? true);
-        $privacyEnabled = (bool) ($config['whois_privacy'] ?? false);
 
         return [
             'registrar_lock' => [
                 'type' => 'submit',
                 'label' => $isLocked ? 'Unlock Domain Transfer' : 'Lock Domain Transfer',
                 'icon' => $isLocked ? 'lucide-lock-open' : 'lucide-lock',
-                'method' => 'POST',
-            ],
-            'whois_privacy' => [
-                'type' => 'submit',
-                'label' => $privacyEnabled ? 'Disable WHOIS Privacy' : 'Enable WHOIS Privacy',
-                'icon' => 'lucide-shield',
                 'method' => 'POST',
             ],
             'epp_code' => [
@@ -574,24 +992,6 @@ class ResellerClubRegistrar extends AbstractPlugin implements RegistrarInterface
             return $newState
                 ? 'Domain transfer lock has been enabled.'
                 : 'Domain transfer lock has been disabled.';
-        }
-
-        if ($slug === 'whois_privacy') {
-            $enabled = (bool) ($config['whois_privacy'] ?? false);
-            $newState = !$enabled;
-
-            $this->request('POST', '/domains/modify-privacy-protection.json', [
-                'order-id' => $orderId,
-                'protect-privacy' => $newState ? 'true' : 'false',
-                'reason' => 'Updated by client',
-            ]);
-
-            $config['whois_privacy'] = $newState;
-            $registrant->update(['configuration' => $config]);
-
-            return $newState
-                ? 'WHOIS Privacy has been enabled.'
-                : 'WHOIS Privacy has been disabled.';
         }
 
         if ($slug === 'epp_code') {
@@ -973,8 +1373,14 @@ class ResellerClubRegistrar extends AbstractPlugin implements RegistrarInterface
                 );
             }
 
-            if (is_array($decoded) && strtoupper((string) ($decoded['status'] ?? '')) === 'ERROR') {
-                $message = (string) ($decoded['message'] ?? $decoded['error'] ?? 'Unknown API error.');
+            if (
+                is_array($decoded)
+                && (
+                    in_array(strtoupper((string) ($decoded['status'] ?? '')), ['ERROR', 'FAILED'], true)
+                    || (!empty($decoded['error']) && empty($decoded['status']))
+                )
+            ) {
+                $message = (string) ($decoded['message'] ?? $decoded['msg'] ?? $decoded['error'] ?? 'Unknown API error.');
                 throw new RegistrarException(
                     "ResellerClub API Error: {$message}",
                     ['endpoint' => $endpoint, 'status' => $response->status()],

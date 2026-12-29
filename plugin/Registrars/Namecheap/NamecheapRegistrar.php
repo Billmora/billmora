@@ -2,8 +2,13 @@
 
 namespace Plugins\Registrars\Namecheap;
 
+use App\Contracts\Registrar\ManagesChildNameservers;
+use App\Contracts\Registrar\ManagesDns;
+use App\Contracts\Registrar\ManagesForwarding;
 use App\Contracts\Registrar\SyncsTldPricing;
+use App\Contracts\Registrar\UsesDefaultNameservers;
 use App\Contracts\Registrar\ValidatesBeforeCart;
+use App\Contracts\Registrar\ViewsWhois;
 use App\Contracts\RegistrarInterface;
 use App\Exceptions\RegistrarException;
 use App\Models\Registrant;
@@ -13,7 +18,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
-class NamecheapRegistrar extends AbstractPlugin implements RegistrarInterface, ValidatesBeforeCart, SyncsTldPricing
+class NamecheapRegistrar extends AbstractPlugin implements RegistrarInterface, ValidatesBeforeCart, SyncsTldPricing, ManagesDns, ManagesForwarding, ManagesChildNameservers, UsesDefaultNameservers, ViewsWhois
 {
     private const SANDBOX_API_URL = 'https://api.sandbox.namecheap.com/xml.response';
     private const PRODUCTION_API_URL = 'https://api.namecheap.com/xml.response';
@@ -117,13 +122,6 @@ class NamecheapRegistrar extends AbstractPlugin implements RegistrarInterface, V
                 'default' => false,
                 'rules' => 'boolean',
                 'helper' => 'Enable to use the Namecheap Sandbox API endpoint.',
-            ],
-            'enable_whois_privacy' => [
-                'type' => 'toggle',
-                'label' => 'Enable Free WHOIS Privacy',
-                'default' => true,
-                'rules' => 'boolean',
-                'helper' => 'Automatically enable Namecheap free WhoisGuard on eligible domain registrations.',
             ],
             'default_nameservers' => [
                 'type' => 'textarea',
@@ -313,11 +311,8 @@ class NamecheapRegistrar extends AbstractPlugin implements RegistrarInterface, V
             $params['Nameservers'] = implode(',', $nameservers);
         }
 
-        $enablePrivacy = filter_var($this->getInstanceConfig('enable_whois_privacy', true), FILTER_VALIDATE_BOOLEAN);
-        if ($enablePrivacy) {
-            $params['AddFreeWhoisguard'] = 'yes';
-            $params['WGEnabled'] = 'yes';
-        }
+        $params['AddFreeWhoisguard'] = 'yes';
+        $params['WGEnabled'] = 'yes';
 
         $response = $this->request('namecheap.domains.create', $params, 'POST');
         $domainResult = $response->DomainCreateResult[0] ?? null;
@@ -332,18 +327,22 @@ class NamecheapRegistrar extends AbstractPlugin implements RegistrarInterface, V
         $configuration['namecheap_order_id'] = (string) ($attrs->OrderID ?? '');
         $configuration['whois_privacy'] = strtolower((string) ($attrs->WhoisguardEnable ?? 'false')) === 'true';
 
-        if (!empty($nameservers)) {
-            $configuration['nameservers'] = $nameservers;
+        $resolvedNameservers = $nameservers;
+        if (empty($resolvedNameservers)) {
+            try {
+                $resolvedNameservers = $this->getNameservers($registrant);
+            } catch (RegistrarException) {
+                $resolvedNameservers = [];
+            }
+        }
+
+        if (!empty($resolvedNameservers)) {
+            $configuration['nameservers'] = $resolvedNameservers;
         }
 
         $registrant->update([
+            'nameservers' => !empty($resolvedNameservers) ? $resolvedNameservers : $registrant->nameservers,
             'configuration' => $configuration,
-        ]);
-
-        Log::info("Namecheap: Registered domain {$registrant->domain}", [
-            'registrant_id' => $registrant->id,
-            'years' => $years,
-            'domain_id' => $configuration['namecheap_domain_id'],
         ]);
     }
 
@@ -379,11 +378,6 @@ class NamecheapRegistrar extends AbstractPlugin implements RegistrarInterface, V
         $registrant->update([
             'configuration' => $configuration,
         ]);
-
-        Log::info("Namecheap: Initiated transfer for {$registrant->domain}", [
-            'registrant_id' => $registrant->id,
-            'transfer_id' => $configuration['namecheap_transfer_id'],
-        ]);
     }
 
     /**
@@ -403,11 +397,6 @@ class NamecheapRegistrar extends AbstractPlugin implements RegistrarInterface, V
         if (!$renewResult || strtolower((string) $renewResult->attributes()->Renew) !== 'true') {
             throw new RegistrarException("Namecheap failed to renew domain {$registrant->domain}.");
         }
-
-        Log::info("Namecheap: Renewed domain {$registrant->domain}", [
-            'registrant_id' => $registrant->id,
-            'years' => $years,
-        ]);
     }
 
     /**
@@ -468,10 +457,512 @@ class NamecheapRegistrar extends AbstractPlugin implements RegistrarInterface, V
         $registrant->update([
             'configuration' => $configuration,
         ]);
+    }
 
-        Log::info("Namecheap: Updated nameservers for {$registrant->domain}", [
-            'registrant_id' => $registrant->id,
+    /**
+     * Reset domain nameservers back to Namecheap's default DNS (BasicDNS).
+     *
+     * @return array<int, string>
+     */
+    public function setDefaultNameservers(Registrant $registrant): array
+    {
+        [$sld, $tld] = $this->splitDomain($registrant);
+
+        $response = $this->request('namecheap.domains.dns.setDefault', [
+            'SLD' => $sld,
+            'TLD' => $tld,
+        ], 'POST');
+
+        $setResult = $response->DomainDNSSetDefaultResult[0] ?? null;
+        if (!$setResult || strtolower((string) $setResult->attributes()->Updated) !== 'true') {
+            throw new RegistrarException("Namecheap failed to reset default nameservers for {$registrant->domain}.");
+        }
+
+        $defaults = $this->getNameservers($registrant);
+        $configuration = $registrant->configuration ?? [];
+        $configuration['nameservers'] = $defaults;
+        $registrant->update(['configuration' => $configuration]);
+
+        return $defaults;
+    }
+
+    /**
+     * Fetch DNS host records (excluding URL forwarding entries) via namecheap.domains.dns.getHosts.
+     *
+     * @return array<int, array{id: string|int|null, name: string, type: string, content: string, ttl: int}>
+     */
+    public function getDnsRecords(Registrant $registrant): array
+    {
+        $hosts = $this->fetchAllHosts($registrant);
+        $records = [];
+
+        foreach ($hosts as $host) {
+            if (in_array($host['type'], ['URL', 'URL301', 'FRAME'], true)) {
+                continue;
+            }
+
+            $content = $host['type'] === 'MX'
+                ? trim("{$host['mx_pref']} {$host['address']}")
+                : $host['address'];
+
+            $records[] = [
+                'id' => null,
+                'name' => $host['name'],
+                'type' => $host['type'],
+                'content' => $content,
+                'ttl' => $host['ttl'],
+            ];
+        }
+
+        return $records;
+    }
+
+    /**
+     * Add a DNS record by fetching all hosts, appending the new entry, and saving via setHosts.
+     *
+     * @param  array{name: string, type: string, content: string, ttl: int}  $record
+     */
+    public function addDnsRecord(Registrant $registrant, array $record): void
+    {
+        $hosts = $this->fetchAllHosts($registrant);
+        $hosts[] = $this->normalizeHostForNamecheap($record);
+        $this->saveAllHosts($registrant, $hosts);
+    }
+
+    /**
+     * Update an existing DNS record via getHosts + setHosts.
+     *
+     * @param  array{
+     *     id?: string|int|null,
+     *     name: string,
+     *     type: string,
+     *     content: string,
+     *     ttl: int,
+     *     original_name?: string|null,
+     *     original_type?: string|null,
+     *     original_content?: string|null,
+     * }  $record
+     */
+    public function updateDnsRecord(Registrant $registrant, array $record): void
+    {
+        $hosts = $this->fetchAllHosts($registrant);
+        $matchName = strtolower(trim((string) ($record['original_name'] ?? $record['name'])));
+        $matchType = strtoupper(trim((string) ($record['original_type'] ?? $record['type'])));
+        $matchContent = trim((string) ($record['original_content'] ?? ''));
+
+        $updated = false;
+        foreach ($hosts as $index => $host) {
+            $hostContent = $host['type'] === 'MX'
+                ? trim("{$host['mx_pref']} {$host['address']}")
+                : $host['address'];
+
+            if (
+                strtolower($host['name']) === $matchName
+                && $host['type'] === $matchType
+                && ($matchContent === '' || $hostContent === $matchContent || $host['address'] === $matchContent)
+            ) {
+                $hosts[$index] = $this->normalizeHostForNamecheap($record);
+                $updated = true;
+                break;
+            }
+        }
+
+        if (!$updated) {
+            throw new RegistrarException('The DNS record to update was not found at Namecheap.');
+        }
+
+        $this->saveAllHosts($registrant, $hosts);
+    }
+
+    /**
+     * Delete a DNS record via getHosts + setHosts.
+     *
+     * @param  array{id?: string|int|null, name: string, type: string, content: string}  $record
+     */
+    public function deleteDnsRecord(Registrant $registrant, array $record): void
+    {
+        $hosts = $this->fetchAllHosts($registrant);
+        $matchName = strtolower(trim($record['name']));
+        $matchType = strtoupper(trim($record['type']));
+        $matchContent = trim($record['content']);
+
+        $removed = false;
+        $filtered = [];
+
+        foreach ($hosts as $host) {
+            $hostContent = $host['type'] === 'MX'
+                ? trim("{$host['mx_pref']} {$host['address']}")
+                : $host['address'];
+
+            if (
+                !$removed
+                && strtolower($host['name']) === $matchName
+                && $host['type'] === $matchType
+                && ($hostContent === $matchContent || $host['address'] === $matchContent)
+            ) {
+                $removed = true;
+                continue;
+            }
+
+            $filtered[] = $host;
+        }
+
+        if (!$removed) {
+            throw new RegistrarException('The DNS record to delete was not found at Namecheap.');
+        }
+
+        $this->saveAllHosts($registrant, $filtered);
+    }
+
+    /**
+     * Fetch URL forwarding entries (URL / URL301 / FRAME) stored in Namecheap host records.
+     *
+     * @return array<int, array{id: string|int, from: string, to: string}>
+     */
+    public function getForwardings(Registrant $registrant): array
+    {
+        $hosts = $this->fetchAllHosts($registrant);
+        $rules = [];
+
+        foreach ($hosts as $host) {
+            if (!in_array($host['type'], ['URL', 'URL301', 'FRAME'], true)) {
+                continue;
+            }
+
+            $rules[] = [
+                'id' => $host['name'],
+                'from' => $host['name'],
+                'to' => $host['address'],
+            ];
+        }
+
+        return $rules;
+    }
+
+    /**
+     * Create or replace a URL301 forwarding rule inside Namecheap host records.
+     */
+    public function setForwarding(Registrant $registrant, string $from, string $to): void
+    {
+        $from = trim($from);
+        $to = trim($to);
+        $hosts = $this->fetchAllHosts($registrant);
+
+        $replaced = false;
+        foreach ($hosts as $index => $host) {
+            if (in_array($host['type'], ['URL', 'URL301', 'FRAME'], true) && strtolower($host['name']) === strtolower($from)) {
+                $hosts[$index] = ['name' => $from, 'type' => 'URL301', 'address' => $to, 'mx_pref' => '10', 'ttl' => 1800];
+                $replaced = true;
+                break;
+            }
+        }
+
+        if (!$replaced) {
+            $hosts[] = ['name' => $from, 'type' => 'URL301', 'address' => $to, 'mx_pref' => '10', 'ttl' => 1800];
+        }
+
+        $this->saveAllHosts($registrant, $hosts);
+    }
+
+    /**
+     * Delete a URL forwarding rule by source host name via getHosts + setHosts.
+     */
+    public function deleteForwarding(Registrant $registrant, string|int $id): void
+    {
+        $target = strtolower(trim((string) $id));
+        $hosts = $this->fetchAllHosts($registrant);
+        $filtered = array_values(array_filter(
+            $hosts,
+            fn (array $host) => !(in_array($host['type'], ['URL', 'URL301', 'FRAME'], true) && strtolower($host['name']) === $target)
+        ));
+
+        $this->saveAllHosts($registrant, $filtered);
+    }
+
+    /**
+     * Fetch known child nameservers via namecheap.domains.ns.getInfo.
+     *
+     * @return array<int, array{id: string|int|null, hostname: string, ip_address: string}>
+     */
+    public function getChildNameservers(Registrant $registrant): array
+    {
+        [$sld, $tld] = $this->splitDomain($registrant);
+        $domain = strtolower(trim($registrant->domain));
+        $prefixes = (array) ($registrant->configuration['child_nameservers'] ?? []);
+        $results = [];
+
+        foreach ($prefixes as $prefix) {
+            $prefix = strtolower(trim((string) $prefix));
+            if ($prefix === '') {
+                continue;
+            }
+
+            try {
+                $response = $this->request('namecheap.domains.ns.getInfo', [
+                    'SLD' => $sld,
+                    'TLD' => $tld,
+                    'Nameserver' => "{$prefix}.{$domain}",
+                ]);
+                $info = $response->DomainNSInfoResult[0] ?? null;
+                $ip = trim((string) ($info?->attributes()->IP ?? ''));
+                if ($ip !== '') {
+                    $results[] = [
+                        'id' => $prefix,
+                        'hostname' => $prefix,
+                        'ip_address' => $ip,
+                    ];
+                }
+            } catch (RegistrarException) {
+                continue;
+            }
+        }
+
+        return $results;
+    }
+
+    /**
+     * Register a child nameserver (glue record) via namecheap.domains.ns.create.
+     */
+    public function addChildNameserver(Registrant $registrant, string $hostname, string $ipAddress): void
+    {
+        [$sld, $tld] = $this->splitDomain($registrant);
+        $prefix = strtolower(trim($hostname));
+        $domain = strtolower(trim($registrant->domain));
+
+        $this->request('namecheap.domains.ns.create', [
+            'SLD' => $sld,
+            'TLD' => $tld,
+            'Nameserver' => "{$prefix}.{$domain}",
+            'IP' => trim($ipAddress),
+        ], 'POST');
+
+        $configuration = $registrant->configuration ?? [];
+        $list = array_values(array_unique(array_merge((array) ($configuration['child_nameservers'] ?? []), [$prefix])));
+        $configuration['child_nameservers'] = $list;
+        $registrant->update(['configuration' => $configuration]);
+    }
+
+    /**
+     * Update a child nameserver IP address via namecheap.domains.ns.update.
+     */
+    public function updateChildNameserver(Registrant $registrant, string|int $id, string $hostname, string $ipAddress): void
+    {
+        [$sld, $tld] = $this->splitDomain($registrant);
+        $prefix = strtolower(trim($hostname));
+        $domain = strtolower(trim($registrant->domain));
+        $fullNs = "{$prefix}.{$domain}";
+
+        $infoResponse = $this->request('namecheap.domains.ns.getInfo', [
+            'SLD' => $sld,
+            'TLD' => $tld,
+            'Nameserver' => $fullNs,
         ]);
+        $oldIp = trim((string) ($infoResponse->DomainNSInfoResult[0]?->attributes()->IP ?? ''));
+        if ($oldIp === '') {
+            throw new RegistrarException("Could not determine current IP for {$fullNs}.");
+        }
+
+        $this->request('namecheap.domains.ns.update', [
+            'SLD' => $sld,
+            'TLD' => $tld,
+            'Nameserver' => $fullNs,
+            'OldIP' => $oldIp,
+            'IP' => trim($ipAddress),
+        ], 'POST');
+    }
+
+    /**
+     * Delete a child nameserver via namecheap.domains.ns.delete.
+     */
+    public function deleteChildNameserver(Registrant $registrant, string|int $id, string $hostname): void
+    {
+        [$sld, $tld] = $this->splitDomain($registrant);
+        $prefix = strtolower(trim($hostname ?: (string) $id));
+        $domain = strtolower(trim($registrant->domain));
+
+        $this->request('namecheap.domains.ns.delete', [
+            'SLD' => $sld,
+            'TLD' => $tld,
+            'Nameserver' => "{$prefix}.{$domain}",
+        ], 'POST');
+
+        $configuration = $registrant->configuration ?? [];
+        $list = array_values(array_filter(
+            (array) ($configuration['child_nameservers'] ?? []),
+            fn ($item) => strtolower((string) $item) !== $prefix,
+        ));
+        $configuration['child_nameservers'] = $list;
+        $registrant->update(['configuration' => $configuration]);
+    }
+
+    /**
+     * Fetch all raw host records from Namecheap.
+     *
+     * @return array<int, array{name: string, type: string, address: string, mx_pref: string, ttl: int}>
+     */
+    private function fetchAllHosts(Registrant $registrant): array
+    {
+        [$sld, $tld] = $this->splitDomain($registrant);
+        $response = $this->request('namecheap.domains.dns.getHosts', [
+            'SLD' => $sld,
+            'TLD' => $tld,
+        ]);
+
+        $hosts = [];
+        $result = $response->DomainDNSGetHostsResult ?? null;
+        if ($result && isset($result->host)) {
+            foreach ($result->host as $host) {
+                $attrs = $host->attributes();
+                $hosts[] = [
+                    'name' => (string) ($attrs->Name ?? '@'),
+                    'type' => strtoupper((string) ($attrs->Type ?? 'A')),
+                    'address' => (string) ($attrs->Address ?? ''),
+                    'mx_pref' => (string) ($attrs->MXPref ?? '10'),
+                    'ttl' => max(60, (int) ($attrs->TTL ?? 1800)),
+                ];
+            }
+        }
+
+        return $hosts;
+    }
+
+    /**
+     * Replace all host records at Namecheap using 1-indexed POST parameters.
+     *
+     * @param  array<int, array{name: string, type: string, address: string, mx_pref: string, ttl: int}>  $hosts
+     */
+    private function saveAllHosts(Registrant $registrant, array $hosts): void
+    {
+        [$sld, $tld] = $this->splitDomain($registrant);
+        $params = [
+            'SLD' => $sld,
+            'TLD' => $tld,
+        ];
+
+        $i = 1;
+        foreach ($hosts as $host) {
+            $params["HostName{$i}"] = $host['name'];
+            $params["RecordType{$i}"] = strtoupper($host['type']);
+            $params["Address{$i}"] = $host['address'];
+            $params["TTL{$i}"] = max(60, min(60000, (int) $host['ttl']));
+            if (strtoupper($host['type']) === 'MX') {
+                $params["MXPref{$i}"] = $host['mx_pref'] !== '' ? $host['mx_pref'] : '10';
+            }
+            $i++;
+        }
+
+        $response = $this->request('namecheap.domains.dns.setHosts', $params, 'POST');
+        $setResult = $response->DomainDNSSetHostsResult[0] ?? null;
+        if (!$setResult || strtolower((string) $setResult->attributes()->IsSuccess) !== 'true') {
+            throw new RegistrarException("Namecheap failed to update DNS host records for {$registrant->domain}.");
+        }
+    }
+
+    /**
+     * Normalize a Billmora DNS record array into Namecheap's host structure.
+     *
+     * @param  array{name: string, type: string, content: string, ttl?: int}  $record
+     * @return array{name: string, type: string, address: string, mx_pref: string, ttl: int}
+     */
+    private function normalizeHostForNamecheap(array $record): array
+    {
+        $type = strtoupper(trim($record['type']));
+        $content = trim($record['content']);
+        $mxPref = '10';
+        $address = $content;
+
+        if ($type === 'MX' && preg_match('/^(\d+)\s+(.+)$/', $content, $matches)) {
+            $mxPref = $matches[1];
+            $address = trim($matches[2]);
+        }
+
+        return [
+            'name' => trim($record['name']),
+            'type' => $type,
+            'address' => $address,
+            'mx_pref' => $mxPref,
+            'ttl' => max(60, min(60000, (int) ($record['ttl'] ?? 1800))),
+        ];
+    }
+
+    /**
+     * Fetch registration status, dates, nameservers, and contacts via getInfo + getContacts.
+     *
+     * @return array{
+     *     status: array<int, string>,
+     *     created_at: ?string,
+     *     updated_at: ?string,
+     *     expires_at: ?string,
+     *     nameservers: array<int, string>,
+     *     contacts: array<string, array{name: ?string, organization: ?string, email: ?string, phone: ?string, address: ?string}>,
+     * }
+     */
+    public function getWhois(Registrant $registrant): array
+    {
+        $domainName = strtolower(trim($registrant->domain));
+
+        $infoResponse = $this->request('namecheap.domains.getInfo', ['DomainName' => $domainName]);
+        $info = $infoResponse->DomainGetInfoResult[0] ?? null;
+
+        $statuses = [];
+        if ($info) {
+            $statusAttr = trim((string) ($info->attributes()->Status ?? ''));
+            if ($statusAttr !== '') {
+                $statuses[] = $statusAttr;
+            }
+        }
+
+        $createdAt = trim((string) ($info?->DomainDetails?->CreatedDate ?? '')) ?: null;
+        $expiresAt = trim((string) ($info?->DomainDetails?->ExpiredDate ?? '')) ?: null;
+
+        $nameservers = [];
+        if ($info && isset($info->DnsDetails->Nameserver)) {
+            foreach ($info->DnsDetails->Nameserver as $ns) {
+                $nsValue = trim((string) $ns);
+                if ($nsValue !== '') {
+                    $nameservers[] = $nsValue;
+                }
+            }
+        }
+
+        $contacts = [];
+        $contactsResponse = $this->request('namecheap.domains.getContacts', ['DomainName' => $domainName]);
+        $contactResult = $contactsResponse->DomainContactsResult[0] ?? null;
+
+        if ($contactResult) {
+            foreach (['Registrant' => 'registrant', 'Admin' => 'admin', 'Tech' => 'tech', 'AuxBilling' => 'billing'] as $xmlNode => $role) {
+                $node = $contactResult->{$xmlNode} ?? null;
+                if (!$node) {
+                    continue;
+                }
+
+                $name = trim(((string) ($node->FirstName ?? '')) . ' ' . ((string) ($node->LastName ?? '')));
+                $addressParts = array_filter([
+                    trim((string) ($node->Address1 ?? '')),
+                    trim((string) ($node->City ?? '')),
+                    trim((string) ($node->StateProvince ?? '')),
+                    trim((string) ($node->PostalCode ?? '')),
+                    trim((string) ($node->Country ?? '')),
+                ]);
+
+                $contacts[$role] = [
+                    'name' => $name !== '' ? $name : null,
+                    'organization' => trim((string) ($node->OrganizationName ?? '')) ?: null,
+                    'email' => trim((string) ($node->EmailAddress ?? '')) ?: null,
+                    'phone' => trim((string) ($node->Phone ?? '')) ?: null,
+                    'address' => !empty($addressParts) ? implode(', ', $addressParts) : null,
+                ];
+            }
+        }
+
+        return [
+            'status' => $statuses,
+            'created_at' => $createdAt,
+            'updated_at' => null,
+            'expires_at' => $expiresAt,
+            'nameservers' => $nameservers,
+            'contacts' => $contacts,
+        ];
     }
 
     /**
@@ -606,7 +1097,7 @@ class NamecheapRegistrar extends AbstractPlugin implements RegistrarInterface, V
         }
 
         if ($slug === 'epp_code') {
-            return 'Namecheap does not provide EPP codes via API. Please contact support to receive your domain authorization code via email.';
+            return 'EPP codes cannot be retrieved automatically for this domain. Please contact support to receive your authorization code.';
         }
 
         return null;

@@ -2,19 +2,25 @@
 
 namespace Plugins\Registrars\Rdash;
 
+use App\Contracts\Registrar\ManagesChildNameservers;
+use App\Contracts\Registrar\ManagesDns;
+use App\Contracts\Registrar\ManagesForwarding;
 use App\Contracts\Registrar\SyncsTldPricing;
+use App\Contracts\Registrar\UsesDefaultNameservers;
 use App\Contracts\Registrar\ValidatesBeforeCart;
+use App\Contracts\Registrar\ViewsWhois;
 use App\Contracts\RegistrarInterface;
 use App\Exceptions\RegistrarException;
 use App\Models\Registrant;
 use App\Support\AbstractPlugin;
 use App\Support\DomainCheckoutContext;
+use Billmora;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
-class RdashRegistrar extends AbstractPlugin implements RegistrarInterface, ValidatesBeforeCart, SyncsTldPricing
+class RdashRegistrar extends AbstractPlugin implements RegistrarInterface, ValidatesBeforeCart, SyncsTldPricing, ManagesDns, ManagesForwarding, ManagesChildNameservers, UsesDefaultNameservers, ViewsWhois
 {
     private const PRODUCTION_API_URL = 'https://api.rdash.id/v1';
     private const SANDBOX_API_URL = 'https://api.sandbox-rdash.id/v1';
@@ -63,13 +69,6 @@ class RdashRegistrar extends AbstractPlugin implements RegistrarInterface, Valid
                 'default' => false,
                 'rules' => 'boolean',
                 'helper' => 'Enable to use https://api.sandbox-rdash.id/v1 for testing. Keep disabled in production (https://api.rdash.id/v1).',
-            ],
-            'enable_whois_privacy' => [
-                'type' => 'toggle',
-                'label' => 'Buy WHOIS Protection on Order',
-                'default' => false,
-                'rules' => 'boolean',
-                'helper' => 'Automatically purchase WHOIS protection on supported TLDs during registration and transfer.',
             ],
             'default_nameservers' => [
                 'type' => 'textarea',
@@ -228,7 +227,6 @@ class RdashRegistrar extends AbstractPlugin implements RegistrarInterface, Valid
             'name' => strtolower(trim($registrant->domain)),
             'period' => $years,
             'customer_id' => $customerId,
-            'buy_whois_protection' => filter_var($this->getInstanceConfig('enable_whois_privacy', false), FILTER_VALIDATE_BOOLEAN) ? 1 : 0,
             'include_premium_domains' => 0,
         ];
 
@@ -252,18 +250,22 @@ class RdashRegistrar extends AbstractPlugin implements RegistrarInterface, Valid
         if (isset($domainData['is_locked'])) {
             $configuration['registrar_lock'] = (bool) $domainData['is_locked'];
         }
-        if (!empty($nameservers)) {
-            $configuration['nameservers'] = $nameservers;
+        $resolvedNameservers = $nameservers;
+        if (empty($resolvedNameservers)) {
+            for ($i = 1; $i <= 5; $i++) {
+                $ns = trim((string) ($domainData["nameserver_{$i}"] ?? ''));
+                if ($ns !== '') {
+                    $resolvedNameservers[] = $ns;
+                }
+            }
+        }
+        if (!empty($resolvedNameservers)) {
+            $configuration['nameservers'] = $resolvedNameservers;
         }
 
         $registrant->update([
+            'nameservers' => !empty($resolvedNameservers) ? $resolvedNameservers : $registrant->nameservers,
             'configuration' => $configuration,
-        ]);
-
-        Log::info("RDASH: Registered domain {$registrant->domain}", [
-            'registrant_id' => $registrant->id,
-            'domain_id' => $configuration['rdash_domain_id'] ?? null,
-            'years' => $years,
         ]);
     }
 
@@ -285,7 +287,6 @@ class RdashRegistrar extends AbstractPlugin implements RegistrarInterface, Valid
             'auth_code' => $eppCode,
             'period' => $years,
             'customer_id' => $customerId,
-            'buy_whois_protection' => filter_var($this->getInstanceConfig('enable_whois_privacy', false), FILTER_VALIDATE_BOOLEAN) ? 1 : 0,
         ];
 
         $nameservers = $this->resolveRegistrationNameservers($registrant);
@@ -305,11 +306,6 @@ class RdashRegistrar extends AbstractPlugin implements RegistrarInterface, Valid
 
         $registrant->update([
             'configuration' => $configuration,
-        ]);
-
-        Log::info("RDASH: Initiated transfer for {$registrant->domain}", [
-            'registrant_id' => $registrant->id,
-            'domain_id' => $configuration['rdash_domain_id'] ?? null,
         ]);
     }
 
@@ -337,12 +333,6 @@ class RdashRegistrar extends AbstractPlugin implements RegistrarInterface, Valid
         $this->request('POST', "/domains/{$domainId}/renew", [
             'period' => $years,
             'current_date' => $currentDate,
-        ]);
-
-        Log::info("RDASH: Renewed domain {$registrant->domain}", [
-            'registrant_id' => $registrant->id,
-            'domain_id' => $domainId,
-            'years' => $years,
         ]);
     }
 
@@ -416,11 +406,53 @@ class RdashRegistrar extends AbstractPlugin implements RegistrarInterface, Valid
         $registrant->update([
             'configuration' => $configuration,
         ]);
+    }
 
-        Log::info("RDASH: Updated nameservers for {$registrant->domain}", [
-            'registrant_id' => $registrant->id,
-            'domain_id' => $domainId,
-        ]);
+    /**
+     * Reset domain nameservers to plugin default nameservers or general domain settings.
+     *
+     * @return array<int, string>
+     */
+    public function setDefaultNameservers(Registrant $registrant): array
+    {
+        $defaults = $this->resolveDefaultNameserverList();
+        if (count($defaults) < 2) {
+            throw new RegistrarException('Default nameservers are not configured.');
+        }
+
+        $this->setNameservers($registrant, $defaults);
+
+        return $defaults;
+    }
+
+    /**
+     * Resolve configured default nameservers (plugin config first, then general settings).
+     *
+     * @return array<int, string>
+     */
+    private function resolveDefaultNameserverList(): array
+    {
+        $defaultRaw = (string) $this->getInstanceConfig('default_nameservers', '');
+        if (trim($defaultRaw) !== '') {
+            $defaults = array_slice(
+                array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', $defaultRaw) ?: []))),
+                0,
+                5
+            );
+            if (count($defaults) >= 2) {
+                return $defaults;
+            }
+        }
+
+        $general = [];
+        for ($i = 1; $i <= 5; $i++) {
+            $ns = trim((string) (Billmora::getGeneral("domain_nameserver_{$i}") ?? ''));
+            if ($ns !== '') {
+                $general[] = $ns;
+            }
+        }
+
+        return count($general) >= 2 ? $general : [];
     }
 
     /**
@@ -494,6 +526,301 @@ class RdashRegistrar extends AbstractPlugin implements RegistrarInterface, Valid
     }
 
     /**
+     * Fetch DNS records from GET /domains/{domain_id}/dns.
+     *
+     * @return array<int, array{id: string|int|null, name: string, type: string, content: string, ttl: int}>
+     */
+    public function getDnsRecords(Registrant $registrant): array
+    {
+        $domainId = $this->resolveDomainId($registrant);
+        $response = $this->request('GET', "/domains/{$domainId}/dns");
+        $items = $response['data'] ?? [];
+        if (!is_array($items)) {
+            return [];
+        }
+
+        $domain = strtolower(trim($registrant->domain));
+        $records = [];
+
+        foreach ($items as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+
+            $prefix = trim((string) ($item['prefix'] ?? ''));
+            if ($prefix === '') {
+                $rawName = rtrim(strtolower(trim((string) ($item['name'] ?? ''))), '.');
+                if ($rawName === '' || $rawName === $domain) {
+                    $prefix = '@';
+                } elseif (str_ends_with($rawName, '.' . $domain)) {
+                    $prefix = substr($rawName, 0, -(strlen($domain) + 1));
+                } else {
+                    $prefix = $rawName;
+                }
+            }
+
+            $records[] = [
+                'id' => null,
+                'name' => $prefix,
+                'type' => strtoupper(trim((string) ($item['type'] ?? 'A'))),
+                'content' => trim((string) ($item['content'] ?? '')),
+                'ttl' => max(60, (int) ($item['ttl'] ?? 3600)),
+            ];
+        }
+
+        return $records;
+    }
+
+    /**
+     * Add or upsert a single DNS record via PUT /domains/{domain_id}/dns.
+     * Falls back to POST /domains/{domain_id}/dns to initialize the DNS zone on first record.
+     *
+     * @param  array{name: string, type: string, content: string, ttl: int}  $record
+     */
+    public function addDnsRecord(Registrant $registrant, array $record): void
+    {
+        $domainId = $this->resolveDomainId($registrant);
+        $name = trim($record['name']);
+        $type = strtoupper(trim($record['type']));
+        $content = trim($record['content']);
+        $ttl = max(60, (int) ($record['ttl'] ?? 3600));
+
+        try {
+            $this->request('PUT', "/domains/{$domainId}/dns", [
+                'name' => $name,
+                'type' => $type,
+                'content' => $content,
+                'ttl' => $ttl,
+            ]);
+        } catch (RegistrarException $e) {
+            if (!str_contains(strtolower($e->getMessage()), 'create domain zone first')) {
+                throw $e;
+            }
+
+            $this->request('POST', "/domains/{$domainId}/dns", [
+                'records[0][name]' => $name,
+                'records[0][type]' => $type,
+                'records[0][content]' => $content,
+                'records[0][ttl]' => $ttl,
+            ]);
+        }
+    }
+
+    /**
+     * Update an existing DNS record (deletes previous entry when key attributes changed).
+     *
+     * @param  array{
+     *     id?: string|int|null,
+     *     name: string,
+     *     type: string,
+     *     content: string,
+     *     ttl: int,
+     *     original_name?: string|null,
+     *     original_type?: string|null,
+     *     original_content?: string|null,
+     * }  $record
+     */
+    public function updateDnsRecord(Registrant $registrant, array $record): void
+    {
+        $origName = trim((string) ($record['original_name'] ?? ''));
+        $origType = strtoupper(trim((string) ($record['original_type'] ?? '')));
+        $origContent = trim((string) ($record['original_content'] ?? ''));
+
+        $newName = trim($record['name']);
+        $newType = strtoupper(trim($record['type']));
+        $newContent = trim($record['content']);
+
+        if (
+            $origName !== '' && $origType !== '' && $origContent !== ''
+            && ($origName !== $newName || $origType !== $newType || $origContent !== $newContent)
+        ) {
+            $this->deleteDnsRecord($registrant, [
+                'name' => $origName,
+                'type' => $origType,
+                'content' => $origContent,
+            ]);
+        }
+
+        $this->addDnsRecord($registrant, [
+            'name' => $newName,
+            'type' => $newType,
+            'content' => $newContent,
+            'ttl' => max(60, (int) ($record['ttl'] ?? 3600)),
+        ]);
+    }
+
+    /**
+     * Delete a single DNS record via DELETE /domains/{domain_id}/dns/record.
+     *
+     * @param  array{id?: string|int|null, name: string, type: string, content: string}  $record
+     */
+    public function deleteDnsRecord(Registrant $registrant, array $record): void
+    {
+        $domainId = $this->resolveDomainId($registrant);
+
+        $this->request('DELETE', "/domains/{$domainId}/dns/record", [
+            'name' => trim($record['name']),
+            'type' => strtoupper(trim($record['type'])),
+            'content' => trim($record['content']),
+        ]);
+    }
+
+    /**
+     * Fetch domain forwarding rules via GET /domains/{domain_id}/forwarding.
+     *
+     * @return array<int, array{id: string|int, from: string, to: string}>
+     */
+    public function getForwardings(Registrant $registrant): array
+    {
+        $domainId = $this->resolveDomainId($registrant);
+        $response = $this->request('GET', "/domains/{$domainId}/forwarding");
+        $items = $response['data'] ?? [];
+        if (!is_array($items)) {
+            return [];
+        }
+
+        $rules = [];
+        foreach ($items as $item) {
+            if (!is_array($item) || !isset($item['id'])) {
+                continue;
+            }
+
+            $rules[] = [
+                'id' => $item['id'],
+                'from' => trim((string) ($item['from'] ?? '@')),
+                'to' => trim((string) ($item['to'] ?? '')),
+            ];
+        }
+
+        return $rules;
+    }
+
+    /**
+     * Create or update a domain forwarding rule via POST /domains/{domain_id}/forwarding.
+     */
+    public function setForwarding(Registrant $registrant, string $from, string $to): void
+    {
+        $domainId = $this->resolveDomainId($registrant);
+
+        $this->request('POST', "/domains/{$domainId}/forwarding", [
+            'from' => trim($from),
+            'to' => trim($to),
+        ]);
+    }
+
+    /**
+     * Delete a domain forwarding rule via DELETE /domains/{domain_id}/forwarding/{forwarding_id}.
+     */
+    public function deleteForwarding(Registrant $registrant, string|int $id): void
+    {
+        $domainId = $this->resolveDomainId($registrant);
+
+        $this->request('DELETE', "/domains/{$domainId}/forwarding/{$id}");
+    }
+
+    /**
+     * Fetch child nameservers (hosts) via GET /domains/{domain_id}/hosts.
+     *
+     * @return array<int, array{id: string|int|null, hostname: string, ip_address: string}>
+     */
+    public function getChildNameservers(Registrant $registrant): array
+    {
+        $domainId = $this->resolveDomainId($registrant);
+        $response = $this->request('GET', "/domains/{$domainId}/hosts");
+        $items = $response['data'] ?? [];
+        if (!is_array($items)) {
+            return [];
+        }
+
+        $hosts = [];
+        foreach ($items as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+
+            $hosts[] = [
+                'id' => $item['id'] ?? null,
+                'hostname' => strtolower(trim((string) ($item['hostname'] ?? ''))),
+                'ip_address' => trim((string) ($item['ip_address'] ?? '')),
+            ];
+        }
+
+        return $hosts;
+    }
+
+    /**
+     * Create a child nameserver (glue record) via POST /domains/{domain_id}/hosts.
+     */
+    public function addChildNameserver(Registrant $registrant, string $hostname, string $ipAddress): void
+    {
+        $domainId = $this->resolveDomainId($registrant);
+
+        $this->request('POST', "/domains/{$domainId}/hosts", [
+            'hostname' => strtolower(trim($hostname)),
+            'ip_address' => trim($ipAddress),
+        ]);
+    }
+
+    /**
+     * Update a child nameserver via PUT /domains/{domain_id}/hosts/{host_id}.
+     */
+    public function updateChildNameserver(Registrant $registrant, string|int $id, string $hostname, string $ipAddress): void
+    {
+        $domainId = $this->resolveDomainId($registrant);
+
+        $this->request('PUT', "/domains/{$domainId}/hosts/{$id}", [
+            'hostname' => strtolower(trim($hostname)),
+            'ip_address' => trim($ipAddress),
+        ]);
+    }
+
+    /**
+     * Delete a child nameserver via DELETE /domains/{domain_id}/hosts/{host_id}.
+     */
+    public function deleteChildNameserver(Registrant $registrant, string|int $id, string $hostname): void
+    {
+        $domainId = $this->resolveDomainId($registrant);
+
+        $this->request('DELETE', "/domains/{$domainId}/hosts/{$id}");
+    }
+
+    /**
+     * Fetch structured WHOIS information via GET /domains/whois.
+     *
+     * @return array{
+     *     status: array<int, string>,
+     *     dnssec: ?string,
+     *     created_at: ?string,
+     *     updated_at: ?string,
+     *     expires_at: ?string,
+     *     nameservers: array<int, string>,
+     * }
+     */
+    public function getWhois(Registrant $registrant): array
+    {
+        $response = $this->request('GET', '/domains/whois', [
+            'domain' => strtolower(trim($registrant->domain)),
+        ]);
+
+        $data = $response['data'] ?? [];
+        if (!is_array($data)) {
+            return ['status' => [], 'nameservers' => []];
+        }
+
+        $statuses = array_values(array_filter(array_map('strval', (array) ($data['status'] ?? []))));
+        $nameservers = array_values(array_filter(array_map('strval', (array) ($data['nameserver'] ?? []))));
+
+        return [
+            'status' => $statuses,
+            'dnssec' => !empty($data['dnssec']) ? (string) $data['dnssec'] : null,
+            'created_at' => !empty($data['created_at']) ? (string) $data['created_at'] : null,
+            'updated_at' => !empty($data['updated_at']) ? (string) $data['updated_at'] : null,
+            'expires_at' => !empty($data['expired_at']) ? (string) $data['expired_at'] : null,
+            'nameservers' => $nameservers,
+        ];
+    }
+
+    /**
      * Define custom client area actions for RDASH domains.
      *
      * @return array<string, array<string, mixed>>
@@ -502,10 +829,8 @@ class RdashRegistrar extends AbstractPlugin implements RegistrarInterface, Valid
     {
         $config = $registrant->configuration ?? [];
         $isLocked = (bool) ($config['registrar_lock'] ?? false);
-        $privacyEnabled = (bool) ($config['whois_privacy'] ?? false);
-        $privacyPurchased = (bool) ($config['whois_privacy_purchased'] ?? false);
 
-        $actions = [
+        return [
             'registrar_lock' => [
                 'type' => 'submit',
                 'label' => $isLocked ? 'Unlock Domain' : 'Lock Domain',
@@ -519,17 +844,6 @@ class RdashRegistrar extends AbstractPlugin implements RegistrarInterface, Valid
                 'method' => 'POST',
             ],
         ];
-
-        if ($privacyPurchased) {
-            $actions['whois_privacy'] = [
-                'type' => 'submit',
-                'label' => $privacyEnabled ? 'Disable WHOIS Privacy' : 'Enable WHOIS Privacy',
-                'icon' => 'lucide-shield',
-                'method' => 'POST',
-            ];
-        }
-
-        return $actions;
     }
 
     /**
@@ -558,24 +872,6 @@ class RdashRegistrar extends AbstractPlugin implements RegistrarInterface, Valid
             return $newState
                 ? 'Domain lock has been enabled.'
                 : 'Domain lock has been disabled.';
-        }
-
-        if ($slug === 'whois_privacy') {
-            $enabled = (bool) ($config['whois_privacy'] ?? false);
-            $newState = !$enabled;
-
-            if ($newState) {
-                $this->request('PUT', "/domains/{$domainId}/whois-protection");
-            } else {
-                $this->request('DELETE', "/domains/{$domainId}/whois-protection");
-            }
-
-            $config['whois_privacy'] = $newState;
-            $registrant->update(['configuration' => $config]);
-
-            return $newState
-                ? 'WHOIS Privacy has been enabled.'
-                : 'WHOIS Privacy has been disabled.';
         }
 
         if ($slug === 'epp_code') {

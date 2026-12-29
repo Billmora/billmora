@@ -44,7 +44,6 @@ class ResellerClubRegistrarTest extends TestCase
                 'reseller_id' => '998877',
                 'api_key' => 'super_secret_rc_key',
                 'sandbox' => true,
-                'enable_whois_privacy' => true,
             ],
         ]);
 
@@ -121,6 +120,7 @@ class ResellerClubRegistrarTest extends TestCase
 
         Http::fakeSequence()
             ->push('<html><title>Attention Required! | Cloudflare</title></html>', 403)
+            ->push(['status' => 'Failed', 'msg' => 'Minimum allowed TTL is 7200'], 200)
             ->whenEmpty(function () {
                 throw new ConnectionException(
                     'cURL error 28 for https://test.httpapi.com/api/resellers/details.json?auth-userid=998877&api-key=super_secret_rc_key'
@@ -136,6 +136,13 @@ class ResellerClubRegistrarTest extends TestCase
 
         try {
             $this->registrar->testConnection($this->plugin->config);
+            $this->fail('Expected RegistrarException for Failed status payload.');
+        } catch (RegistrarException $e) {
+            $this->assertStringContainsString('Minimum allowed TTL is 7200', $e->getMessage());
+        }
+
+        try {
+            $this->registrar->testConnection($this->plugin->config);
             $this->fail('Expected RegistrarException for connection failure.');
         } catch (RegistrarException $e) {
             $this->assertStringNotContainsString('super_secret_rc_key', $e->getMessage());
@@ -144,7 +151,7 @@ class ResellerClubRegistrarTest extends TestCase
             $this->assertNull($e->getPrevious());
         }
 
-        Log::shouldHaveReceived('error')->twice();
+        Log::shouldHaveReceived('error')->times(3);
     }
 
     public function test_get_tld_pricing_maps_category_keys_to_normalized_tlds(): void
@@ -249,15 +256,13 @@ class ResellerClubRegistrarTest extends TestCase
                 && $req->url() === 'https://test.httpapi.com/api/domains/register.json'
                 && str_contains($req->body(), 'ns=ns1.example.net&ns=ns2.example.net')
                 && str_contains($req->body(), 'years=2')
-                && str_contains($req->body(), 'invoice-option=NoInvoice')
-                && str_contains($req->body(), 'protect-privacy=true');
+                && str_contains($req->body(), 'invoice-option=NoInvoice');
         });
 
         $registrant->refresh();
         $this->assertSame(12345678, $registrant->configuration['rc_order_id']);
         $this->assertSame(556677, $registrant->configuration['rc_customer_id']);
         $this->assertSame(889900, $registrant->configuration['rc_contact_id']);
-        $this->assertTrue($registrant->configuration['whois_privacy']);
     }
 
     public function test_create_fails_fast_when_billing_profile_is_missing(): void
@@ -319,7 +324,7 @@ class ResellerClubRegistrarTest extends TestCase
 
         $this->assertSame('EPP Code: RC-EPP-SECRET', $this->registrar->handleClientAction($registrant, 'epp_code'));
         $this->assertSame('Domain transfer lock has been disabled.', $this->registrar->handleClientAction($registrant, 'registrar_lock'));
-        $this->assertSame('WHOIS Privacy has been disabled.', $this->registrar->handleClientAction($registrant, 'whois_privacy'));
+        $this->assertArrayNotHasKey('whois_privacy', $this->registrar->getClientAction($registrant));
 
         Http::assertSent(fn ($req) => $req->method() === 'POST'
             && $req->url() === 'https://test.httpapi.com/api/domains/modify-ns.json'
