@@ -46,7 +46,7 @@ class PipingController extends Controller
         $validated = $request->validate([
             'piping_enabled' => ['boolean'],
             'piping_mail_host' => [Rule::requiredIf($pipingEnabled), 'nullable', 'string'],
-            'piping_mail_port' => [Rule::requiredIf($pipingEnabled), 'nullable', 'integer'],
+            'piping_mail_port' => [Rule::requiredIf($pipingEnabled), 'nullable', 'integer', 'min:1', 'max:65535'],
             'piping_mail_address' => [Rule::requiredIf($pipingEnabled), 'nullable', 'email'],
             'piping_mail_password' => [Rule::requiredIf($pipingEnabled), 'nullable', 'string'],
         ]);
@@ -62,7 +62,9 @@ class PipingController extends Controller
             'PIPING_MAIL_PASSWORD' => $validated['piping_mail_password'],
         ]);
 
-        $validated['piping_mail_password'] = encrypt($validated['piping_mail_password']);
+        $validated['piping_mail_password'] = filled($validated['piping_mail_password'])
+            ? encrypt($validated['piping_mail_password'])
+            : null;
 
         $this->updateSettings('ticket', $validated);
 

@@ -53,7 +53,20 @@ class TicketingController extends Controller
             ],
             'ticketing_allow_client_close' => ['boolean'],
             'ticketing_max_attachment_size' => ['required', 'integer', 'min:1', 'max:100'],
-            'ticketing_allowed_attachment_types' => ['required', 'string', 'regex:/^[a-zA-Z0-9]+(,[a-zA-Z0-9]+)*$/'],
+            'ticketing_allowed_attachment_types' => [
+                'required',
+                'string',
+                'regex:/^[a-zA-Z0-9]+(,[a-zA-Z0-9]+)*$/',
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    $blocked = ['php', 'php3', 'php4', 'php5', 'php7', 'php8', 'phtml', 'phar', 'svg', 'html', 'htm', 'js', 'mjs', 'sh', 'exe', 'bat', 'cmd', 'htaccess', 'env'];
+                    $extensions = array_map(fn ($ext) => strtolower(trim($ext)), explode(',', (string) $value));
+                    $disallowed = array_values(array_intersect($extensions, $blocked));
+
+                    if (!empty($disallowed)) {
+                        $fail('Disallowed attachment extension(s): ' . implode(', ', $disallowed) . '.');
+                    }
+                },
+            ],
         ]);
 
         $this->updateSettings('ticket', $validated);
