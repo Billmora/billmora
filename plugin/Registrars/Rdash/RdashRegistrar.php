@@ -5,6 +5,7 @@ namespace Plugins\Registrars\Rdash;
 use App\Contracts\Registrar\ManagesChildNameservers;
 use App\Contracts\Registrar\ManagesDns;
 use App\Contracts\Registrar\ManagesForwarding;
+use App\Contracts\Registrar\ManagesNameservers;
 use App\Contracts\Registrar\SyncsTldPricing;
 use App\Contracts\Registrar\UsesDefaultNameservers;
 use App\Contracts\Registrar\ValidatesBeforeCart;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
-class RdashRegistrar extends AbstractPlugin implements RegistrarInterface, ValidatesBeforeCart, SyncsTldPricing, ManagesDns, ManagesForwarding, ManagesChildNameservers, UsesDefaultNameservers, ViewsWhois
+class RdashRegistrar extends AbstractPlugin implements RegistrarInterface, ValidatesBeforeCart, SyncsTldPricing, ManagesNameservers, ManagesDns, ManagesForwarding, ManagesChildNameservers, UsesDefaultNameservers, ViewsWhois
 {
     private const PRODUCTION_API_URL = 'https://api.rdash.id/v1';
     private const SANDBOX_API_URL = 'https://api.sandbox-rdash.id/v1';

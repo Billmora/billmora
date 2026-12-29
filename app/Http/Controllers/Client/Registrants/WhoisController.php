@@ -26,6 +26,7 @@ class WhoisController extends Controller
         $whois = [];
         $clientActions = [];
         $registrarCapabilities = [
+            'nameservers' => false,
             'dns' => false,
             'forwarding' => false,
             'child_nameservers' => false,

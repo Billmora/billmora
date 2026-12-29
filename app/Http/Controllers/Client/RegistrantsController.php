@@ -50,7 +50,7 @@ class RegistrantsController extends Controller
 
         $registrant->load(['tld', 'plugin']);
         $clientActions = [];
-        $registrarCapabilities = ['dns' => false, 'forwarding' => false, 'child_nameservers' => false, 'default_nameservers' => false, 'whois' => false];
+        $registrarCapabilities = ['nameservers' => false, 'dns' => false, 'forwarding' => false, 'child_nameservers' => false, 'default_nameservers' => false, 'whois' => false];
 
         if ($registrant->status === 'active' && $registrant->plugin_id) {
             try {

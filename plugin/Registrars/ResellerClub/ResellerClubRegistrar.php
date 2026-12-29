@@ -5,6 +5,7 @@ namespace Plugins\Registrars\ResellerClub;
 use App\Contracts\Registrar\ManagesChildNameservers;
 use App\Contracts\Registrar\ManagesDns;
 use App\Contracts\Registrar\ManagesForwarding;
+use App\Contracts\Registrar\ManagesNameservers;
 use App\Contracts\Registrar\SyncsTldPricing;
 use App\Contracts\Registrar\UsesDefaultNameservers;
 use App\Contracts\Registrar\ValidatesBeforeCart;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
-class ResellerClubRegistrar extends AbstractPlugin implements RegistrarInterface, ValidatesBeforeCart, SyncsTldPricing, ManagesDns, ManagesForwarding, ManagesChildNameservers, UsesDefaultNameservers, ViewsWhois
+class ResellerClubRegistrar extends AbstractPlugin implements RegistrarInterface, ValidatesBeforeCart, SyncsTldPricing, ManagesNameservers, ManagesDns, ManagesForwarding, ManagesChildNameservers, UsesDefaultNameservers, ViewsWhois
 {
     private const SANDBOX_API_URL = 'https://test.httpapi.com/api';
     private const PRODUCTION_API_URL = 'https://httpapi.com/api';

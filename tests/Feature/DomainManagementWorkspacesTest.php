@@ -133,13 +133,13 @@ class DomainManagementWorkspacesTest extends TestCase
         $service = app(RegistrarService::class);
 
         $this->assertSame(
-            ['dns' => false, 'forwarding' => false, 'child_nameservers' => false, 'default_nameservers' => false, 'whois' => false],
+            ['nameservers' => false, 'dns' => false, 'forwarding' => false, 'child_nameservers' => false, 'default_nameservers' => false, 'whois' => false],
             $service->getCapabilities(new HandregRegistrar($this->app)),
         );
 
         foreach ([RdashRegistrar::class, NamecheapRegistrar::class, ResellerClubRegistrar::class] as $class) {
             $this->assertSame(
-                ['dns' => true, 'forwarding' => true, 'child_nameservers' => true, 'default_nameservers' => true, 'whois' => true],
+                ['nameservers' => true, 'dns' => true, 'forwarding' => true, 'child_nameservers' => true, 'default_nameservers' => true, 'whois' => true],
                 $service->getCapabilities(new $class($this->app)),
             );
         }
@@ -148,6 +148,10 @@ class DomainManagementWorkspacesTest extends TestCase
     public function test_handreg_domain_blocks_optional_management_routes_and_other_users_receive_404(): void
     {
         $registrant = $this->createRegistrant($this->handregPlugin);
+
+        $this->actingAs($this->owner)
+            ->get(route('client.registrants.nameservers.show', $registrant->registrant_number))
+            ->assertRedirect(route('client.registrants.show', $registrant->registrant_number));
 
         $this->actingAs($this->owner)
             ->get(route('client.registrants.dns.show', $registrant->registrant_number))

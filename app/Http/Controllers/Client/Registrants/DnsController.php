@@ -29,7 +29,7 @@ class DnsController extends Controller
 
         $records = [];
         $clientActions = [];
-        $registrarCapabilities = ['dns' => false, 'forwarding' => false, 'child_nameservers' => false, 'default_nameservers' => false, 'whois' => false];
+        $registrarCapabilities = ['nameservers' => false, 'dns' => false, 'forwarding' => false, 'child_nameservers' => false, 'default_nameservers' => false, 'whois' => false];
         $recordTypes = self::SUPPORTED_TYPES;
 
         try {

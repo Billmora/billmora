@@ -51,11 +51,13 @@
                     </a>
 
                     @if($registrant->status === 'active' && $registrant->plugin_id)
-                        <a href="{{ route('client.registrants.nameservers.show', ['registrant' => $registrant->registrant_number]) }}"
-                            class="w-full flex gap-2 items-center bg-billmora-primary-500 hover:bg-billmora-primary-600 px-3 py-2 text-white rounded-lg transition-colors ease-in-out duration-150 cursor-pointer">
-                            <x-lucide-network class="w-auto h-5" />
-                            {{ __('client/registrants.nameservers_label') }}
-                        </a>
+                        @if(!empty($registrarCapabilities['nameservers']))
+                            <a href="{{ route('client.registrants.nameservers.show', ['registrant' => $registrant->registrant_number]) }}"
+                                class="w-full flex gap-2 items-center bg-billmora-primary-500 hover:bg-billmora-primary-600 px-3 py-2 text-white rounded-lg transition-colors ease-in-out duration-150 cursor-pointer">
+                                <x-lucide-network class="w-auto h-5" />
+                                {{ __('client/registrants.nameservers_label') }}
+                            </a>
+                        @endif
                         @if(!empty($registrarCapabilities['dns']))
                             <a href="{{ route('client.registrants.dns.show', ['registrant' => $registrant->registrant_number]) }}"
                                 class="w-full flex gap-2 items-center bg-billmora-primary-500 hover:bg-billmora-primary-600 px-3 py-2 text-white rounded-lg transition-colors ease-in-out duration-150 cursor-pointer">

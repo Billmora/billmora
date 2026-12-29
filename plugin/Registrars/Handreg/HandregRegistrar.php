@@ -209,61 +209,6 @@ class HandregRegistrar extends AbstractPlugin implements RegistrarInterface
     }
 
     /**
-     * Get nameservers.
-     */
-    public function getNameservers(Registrant $registrant): array
-    {
-        $configuration = $registrant->configuration ?? [];
-        return $configuration['nameservers'] ?? ['ns1.example.com', 'ns2.example.com'];
-    }
-
-    /**
-     * Set nameservers.
-     */
-    public function setNameservers(Registrant $registrant, array $nameservers): void
-    {
-        app('log')->info("Handreg Registrar: Saved nameservers locally for {$registrant->domain}", $nameservers);
-        
-        $configuration = $registrant->configuration ?? [];
-        $configuration['nameservers'] = $nameservers;
-        
-        $registrant->update([
-            'configuration' => $configuration
-        ]);
-    }
-
-    /**
-     * Get EPP Code.
-     */
-    public function getEPPCode(Registrant $registrant): string
-    {
-        return "HANDREG-" . strtoupper(substr(md5($registrant->domain), 0, 8));
-    }
-
-    /**
-     * Get Whois Info.
-     */
-    public function getWhoisInfo(Registrant $registrant): array
-    {
-        return [
-            'registrar' => 'Handreg',
-            'creation_date' => $registrant->registered_at ? $registrant->registered_at->toDateString() : now()->toDateString(),
-            'expiration_date' => $registrant->expires_at ? $registrant->expires_at->toDateString() : now()->addYear()->toDateString(),
-        ];
-    }
-
-    /**
-     * Set Whois Privacy.
-     */
-    public function setWhoisPrivacy(Registrant $registrant, bool $enabled): void
-    {
-        app('log')->info("Handreg Registrar: Saved WHOIS Privacy status locally for {$registrant->domain}");
-        $registrant->update([
-            'whois_privacy' => $enabled
-        ]);
-    }
-
-    /**
      * Sync Status.
      */
     public function syncStatus(Registrant $registrant): array

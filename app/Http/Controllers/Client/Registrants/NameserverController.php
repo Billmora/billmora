@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Client\Registrants;
 
+use App\Contracts\Registrar\ManagesNameservers;
 use App\Contracts\Registrar\UsesDefaultNameservers;
 use App\Http\Controllers\Controller;
 use App\Models\Registrant;
@@ -19,25 +20,34 @@ class NameserverController extends Controller
             abort(404);
         }
 
+        if ($registrant->status !== 'active' || !$registrant->plugin_id) {
+            return redirect()->route('client.registrants.show', ['registrant' => $registrant->registrant_number])
+                ->with('error', __('client/registrants.action.unavailable'));
+        }
+
         $nameservers = [];
         $clientActions = [];
-        $registrarCapabilities = ['dns' => false, 'forwarding' => false, 'child_nameservers' => false, 'default_nameservers' => false, 'whois' => false];
+        $registrarCapabilities = ['nameservers' => false, 'dns' => false, 'forwarding' => false, 'child_nameservers' => false, 'default_nameservers' => false, 'whois' => false];
 
-        if ($registrant->status === 'active' && $registrant->plugin_id) {
-            try {
-                [$plugin] = $registrarService->bootPluginFor($registrant);
-                $registrarCapabilities = $registrarService->getCapabilities($plugin);
-                $nameservers = $plugin->getNameservers($registrant);
-                if (method_exists($plugin, 'getClientAction')) {
-                    $clientActions = $plugin->getClientAction($registrant);
-                }
-            } catch (Exception $e) {
-                Log::error('Client domain nameserver load failed.', [
-                    'registrant_id' => $registrant->id,
-                    'error' => $e->getMessage(),
-                ]);
-                session()->now('error', __('client/registrants.nameservers.failed'));
+        try {
+            [$plugin] = $registrarService->bootPluginFor($registrant);
+            $registrarCapabilities = $registrarService->getCapabilities($plugin);
+
+            if (!$plugin instanceof ManagesNameservers) {
+                return redirect()->route('client.registrants.show', ['registrant' => $registrant->registrant_number])
+                    ->with('error', __('client/registrants.action.unavailable'));
             }
+
+            $nameservers = $plugin->getNameservers($registrant);
+            if (method_exists($plugin, 'getClientAction')) {
+                $clientActions = $plugin->getClientAction($registrant);
+            }
+        } catch (Exception $e) {
+            Log::error('Client domain nameserver load failed.', [
+                'registrant_id' => $registrant->id,
+                'error' => $e->getMessage(),
+            ]);
+            session()->now('error', __('client/registrants.nameservers.failed'));
         }
 
         return view('client::registrants.workspaces.nameservers', compact('registrant', 'nameservers', 'clientActions', 'registrarCapabilities'));
@@ -66,6 +76,12 @@ class NameserverController extends Controller
 
         try {
             [$plugin] = $registrarService->bootPluginFor($registrant);
+
+            if (!$plugin instanceof ManagesNameservers) {
+                return redirect()->route('client.registrants.show', ['registrant' => $registrant->registrant_number])
+                    ->with('error', __('client/registrants.action.unavailable'));
+            }
+
             $plugin->setNameservers($registrant, $nameservers);
 
 

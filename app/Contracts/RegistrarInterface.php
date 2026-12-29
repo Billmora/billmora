@@ -39,20 +39,6 @@ interface RegistrarInterface extends PluginInterface
     public function renew(Registrant $registrant, int $years = 1): void;
 
     /**
-     * Get current nameservers for domain.
-     *
-     * @return array<int, string>
-     */
-    public function getNameservers(Registrant $registrant): array;
-
-    /**
-     * Set nameservers for domain.
-     *
-     * @param array<int, string> $nameservers
-     */
-    public function setNameservers(Registrant $registrant, array $nameservers): void;
-
-    /**
      * Sync domain status from registrar (for cron/scheduled task).
      *
      * @return array{status: string, expires_at: ?string}

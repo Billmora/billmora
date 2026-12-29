@@ -26,7 +26,7 @@ class ForwardingController extends Controller
 
         $forwardings = [];
         $clientActions = [];
-        $registrarCapabilities = ['dns' => false, 'forwarding' => false, 'child_nameservers' => false, 'default_nameservers' => false, 'whois' => false];
+        $registrarCapabilities = ['nameservers' => false, 'dns' => false, 'forwarding' => false, 'child_nameservers' => false, 'default_nameservers' => false, 'whois' => false];
 
         try {
             [$plugin] = $registrarService->bootPluginFor($registrant);

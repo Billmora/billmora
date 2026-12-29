@@ -5,6 +5,7 @@ namespace Plugins\Registrars\Namecheap;
 use App\Contracts\Registrar\ManagesChildNameservers;
 use App\Contracts\Registrar\ManagesDns;
 use App\Contracts\Registrar\ManagesForwarding;
+use App\Contracts\Registrar\ManagesNameservers;
 use App\Contracts\Registrar\SyncsTldPricing;
 use App\Contracts\Registrar\UsesDefaultNameservers;
 use App\Contracts\Registrar\ValidatesBeforeCart;
@@ -18,7 +19,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
-class NamecheapRegistrar extends AbstractPlugin implements RegistrarInterface, ValidatesBeforeCart, SyncsTldPricing, ManagesDns, ManagesForwarding, ManagesChildNameservers, UsesDefaultNameservers, ViewsWhois
+class NamecheapRegistrar extends AbstractPlugin implements RegistrarInterface, ValidatesBeforeCart, SyncsTldPricing, ManagesNameservers, ManagesDns, ManagesForwarding, ManagesChildNameservers, UsesDefaultNameservers, ViewsWhois
 {
     private const SANDBOX_API_URL = 'https://api.sandbox.namecheap.com/xml.response';
     private const PRODUCTION_API_URL = 'https://api.namecheap.com/xml.response';

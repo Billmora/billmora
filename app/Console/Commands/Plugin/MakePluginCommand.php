@@ -207,6 +207,8 @@ class {$className} extends AbstractPlugin implements ProvisioningInterface
     {
         // Scale the service
     }
+
+    // Optional capability: implement App\Contracts\Provisioning\ValidatesBeforeCart
 }
 PHP;
 
@@ -345,18 +347,16 @@ class {$className} extends AbstractPlugin implements RegistrarInterface
         return true;
     }
 
-    public function getTldPricing(): array
+    public function checkAvailability(string \$domain): array
     {
-        // Return pricing for importing TLDs
-        return [];
+        return [
+            'available' => false,
+            'premium' => false,
+            'price' => null,
+        ];
     }
 
-    public function checkAvailability(string \$domain): bool
-    {
-        return true;
-    }
-
-    public function register(Registrant \$registrant, array \$nameservers = []): void
+    public function create(Registrant \$registrant): void
     {
         // Register domain
     }
@@ -366,65 +366,22 @@ class {$className} extends AbstractPlugin implements RegistrarInterface
         // Transfer domain
     }
 
-    public function renew(Registrant \$registrant): void
+    public function renew(Registrant \$registrant, int \$years = 1): void
     {
         // Renew domain
     }
 
-    public function getNameservers(Registrant \$registrant): array
+    public function syncStatus(Registrant \$registrant): array
     {
-        return [];
+        return [
+            'status' => \$registrant->status,
+            'expires_at' => \$registrant->expires_at?->toDateTimeString(),
+        ];
     }
 
-    public function setNameservers(Registrant \$registrant, array \$nameservers): void
-    {
-        // Set nameservers
-    }
-
-    public function getDomainInfo(Registrant \$registrant): array
-    {
-        return [];
-    }
-
-    public function getEppCode(Registrant \$registrant): string
-    {
-        return '';
-    }
-
-    public function getContactInfo(Registrant \$registrant): array
-    {
-        return [];
-    }
-
-    public function setContactInfo(Registrant \$registrant, array \$contactInfo): void
-    {
-        // Update contact info
-    }
-
-    public function registerNameserver(Registrant \$registrant, string \$nameserver, string \$ipAddress): void
-    {
-        // Register nameserver
-    }
-
-    public function updateNameserver(Registrant \$registrant, string \$nameserver, string \$currentIpAddress, string \$newIpAddress): void
-    {
-        // Update nameserver
-    }
-
-    public function deleteNameserver(Registrant \$registrant, string \$nameserver): void
-    {
-        // Delete nameserver
-    }
-
-    public function enableLock(Registrant \$registrant): void
-    {
-        // Enable registrar lock
-    }
-
-    public function disableLock(Registrant \$registrant): void
-    {
-        // Disable registrar lock
-    }
+    // Optional capabilities under App\Contracts\Registrar\:
+    // ValidatesBeforeCart, SyncsTldPricing, ManagesNameservers, UsesDefaultNameservers,
+    // ManagesDns, ManagesForwarding, ManagesChildNameservers, ViewsWhois
 }
 PHP;
 
