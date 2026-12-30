@@ -48,9 +48,9 @@ class ServiceEdit extends Component
     {
         $this->service = $service;
         
-        $this->service_currency = old('service_currency', $service->currency ?? '');
-        $this->package_id = old('package_id', $service->package_id ?? '');
-        $this->package_price_id = old('package_price_id', $service->package_price_id ?? '');
+        $this->service_currency = (string) (old('service_currency', $service->currency) ?? '');
+        $this->package_id = (string) (old('package_id', $service->package_id) ?? '');
+        $this->package_price_id = (string) (old('package_price_id', $service->package_price_id) ?? '');
     }
 
     /**
