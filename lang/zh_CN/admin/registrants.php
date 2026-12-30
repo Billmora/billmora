@@ -19,8 +19,6 @@ return [
     'registered_helper' => 'The date when this domain was registered.',
     'expires_label' => 'Expires At',
     'expires_helper' => 'Set when this domain registration expires.',
-    'auto_renew_label' => 'Auto Renew',
-    'auto_renew_helper' => 'Automatically renew this domain before expiration.',
     'nameservers_label' => 'Nameservers',
     'nameservers_helper' => 'Custom nameservers for this domain.',
     'number_label' => 'Registrant Number',
@@ -72,4 +70,21 @@ return [
     'delete' => [
         'active_registrant' => 'Cannot delete an active domain. Please terminate it first.',
     ],
+
+    'filter' => [
+        'domain_label' => 'Domain',
+        'status_label' => 'Status',
+        'registration_type_label' => 'Registration Type',
+        'expires_from_label' => 'Expires From',
+        'expires_to_label' => 'Expires To',
+        'status_pending' => 'Pending',
+        'status_pending_transfer' => 'Pending Transfer',
+        'status_active' => 'Active',
+        'status_expired' => 'Expired',
+        'status_suspended' => 'Suspended',
+        'status_cancelled' => 'Cancelled',
+        'type_register' => 'Register',
+        'type_transfer' => 'Transfer',
+    ],
 ];
+
