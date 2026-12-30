@@ -228,7 +228,7 @@
                             </h4>
                             <span class="text-slate-500 font-medium">
                                 @if ($ticket->service)
-                                    <a href="{{ route('client.services.show', ['service' => $ticket->service->id]) }}">
+                                    <a href="{{ route('client.services.show', ['service' => $ticket->service->service_number]) }}">
                                         {{ $ticket->service->name }} - {{ ucwords($ticket->service->status) }}
                                     </a>
                                 @else

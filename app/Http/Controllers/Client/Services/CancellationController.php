@@ -65,7 +65,7 @@ class CancellationController extends Controller
         $this->recordCreate('service.cancellation.request', $cancellation->toArray());
 
         return redirect()
-            ->route('client.services.show', $service->id)
+            ->route('client.services.show', ['service' => $service->service_number])
             ->with('success', __('client/services.cancellation.requested'));
     }
 }
