@@ -41,8 +41,9 @@ class OrderCreate extends Component
         // Restore old package items or start empty
         $oldPkgs = old('package_items', []);
         if (!empty($oldPkgs)) {
-            foreach ($oldPkgs as $pkg) {
-                $this->packageItems[uniqid()] = [
+            foreach ($oldPkgs as $key => $pkg) {
+                $itemKey = (string) $key !== '' ? (string) $key : uniqid();
+                $this->packageItems[$itemKey] = [
                     'package_id' => $pkg['package_id'] ?? '',
                     'billing_id' => $pkg['billing_id'] ?? '',
                     'quantity' => $pkg['quantity'] ?? 1,
@@ -53,8 +54,9 @@ class OrderCreate extends Component
         // Restore old domain items or start empty
         $oldDoms = old('domain_items', []);
         if (!empty($oldDoms)) {
-            foreach ($oldDoms as $dom) {
-                $this->domainItems[uniqid()] = [
+            foreach ($oldDoms as $key => $dom) {
+                $itemKey = (string) $key !== '' ? (string) $key : uniqid();
+                $this->domainItems[$itemKey] = [
                     'type' => $dom['type'] ?? 'register',
                     'domain' => $dom['domain'] ?? '',
                     'tld_id' => $dom['tld_id'] ?? '',
