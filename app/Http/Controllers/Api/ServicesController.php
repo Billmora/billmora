@@ -58,11 +58,23 @@ class ServicesController extends Controller
         $validated = $request->validate([
             'status' => ['sometimes', 'string', 'in:active,suspended,terminated,cancelled,pending'],
             'name' => ['sometimes', 'string', 'max:255'],
-            'next_due_date' => ['sometimes', 'date'],
+            'next_due_date' => ['sometimes', 'nullable', 'date'],
             'plugin_id' => ['sometimes', 'nullable', Rule::exists('plugins', 'id')->where(fn ($query) => $query->where('type', 'provisioning'))],
             'variant_selections' => ['sometimes', 'nullable', 'array'],
             'configuration' => ['sometimes', 'nullable', 'array'],
         ]);
+
+        $effectiveStatus = $validated['status'] ?? $service->status;
+        if (
+            array_key_exists('next_due_date', $validated)
+            && $validated['next_due_date'] === null
+            && in_array($effectiveStatus, ['active', 'suspended'], true)
+            && $service->billing_type === 'recurring'
+        ) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'next_due_date' => [__('validation.required', ['attribute' => 'next due date'])],
+            ]);
+        }
 
         $service->update($validated);
 

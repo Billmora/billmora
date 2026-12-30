@@ -135,7 +135,7 @@ class ServicesController extends Controller
             'service_status' => ['required', Rule::in(['pending', 'active', 'suspended', 'terminated', 'cancelled'])],
             'service_currency' => ['required', 'string', 'size:3'],
             'service_recalculate_price' => ['nullable', 'boolean'],
-            'service_next_due_date' => ['required', 'date'],
+            'service_next_due_date' => ['nullable', 'date'],
             'service_price' => ['nullable', 'numeric', 'min:0'],
             'service_setup_fee' => ['nullable', 'numeric', 'min:0'],
             'package_id' => ['required', Rule::exists('packages', 'id')],
@@ -154,6 +154,20 @@ class ServicesController extends Controller
 
         $package = Package::with(['plugin', 'variants.options'])->findOrFail($validated['package_id']);
         $packagePrice = PackagePrice::findOrFail($validated['package_price_id']);
+
+        if (
+            in_array($validated['service_status'], ['active', 'suspended'], true)
+            && $packagePrice->type === 'recurring'
+            && empty($validated['service_next_due_date'])
+        ) {
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'service_next_due_date' => __('validation.required', [
+                        'attribute' => __('admin/services.expires_label'),
+                    ]),
+                ]);
+        }
 
         $pluginId = $service->plugin_id;
         if ($service->package_id != $package->id) {
@@ -277,7 +291,7 @@ class ServicesController extends Controller
             'price' => $price,
             'setup_fee' => $setupFee,
             'variant_selections' => $variantSelections,
-            'next_due_date' => $validated['service_next_due_date'],
+            'next_due_date' => $validated['service_next_due_date'] ?? null,
             'plugin_id' => $pluginId,
             'configuration' => $configuration,
             'fields' => $fields,
