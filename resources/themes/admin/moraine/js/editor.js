@@ -429,6 +429,11 @@ function buildToolbar(editor, container) {
                         const isFs = container.classList.toggle('tiptap-fullscreen');
                         b.innerHTML = isFs ? ICON.exitFullscreen : ICON.fullscreen;
                         b.title = isFs ? 'Exit Fullscreen' : 'Fullscreen';
+                        if (isFs) {
+                            window.overlayManager?.open('tiptap-fullscreen');
+                        } else {
+                            window.overlayManager?.close('tiptap-fullscreen');
+                        }
                     });
                     return b;
                 })(),
@@ -475,7 +480,7 @@ export function initTiptap(inputId, options = {}) {
     container.className = 'tiptap-editor';
 
     const editorArea = document.createElement('div');
-    editorArea.className = 'tiptap-content-area';
+    editorArea.className = 'tiptap-content-area overflow-y-auto';
 
     hiddenInput.parentNode.insertBefore(container, hiddenInput.nextSibling);
 
@@ -506,6 +511,12 @@ export function initTiptap(inputId, options = {}) {
     const toolbar = buildToolbar(editor, container);
     container.appendChild(toolbar);
     container.appendChild(editorArea);
+
+    editorArea.addEventListener('click', (e) => {
+        if (e.target === editorArea) {
+            editor.chain().focus('end').run();
+        }
+    });
 }
 
 window.initTiptap = initTiptap;

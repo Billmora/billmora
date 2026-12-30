@@ -172,7 +172,7 @@ html {
 }
 /* Editor content area */
 .tiptap-content-area {
-    @apply flex-1 p-3 overflow-y-auto;
+    @apply flex-1 flex flex-col p-3 overflow-y-auto cursor-text;
     min-height: 460px;
 }
 .tiptap-content-area:focus-within {
@@ -180,7 +180,7 @@ html {
 }
 /* ProseMirror element styles */
 .tiptap-content-area .ProseMirror {
-    @apply outline-none min-h-full;
+    @apply outline-none flex-1 min-h-full;
 }
 .tiptap-content-area .ProseMirror h1 { @apply text-2xl font-bold my-2; }
 .tiptap-content-area .ProseMirror h2 { @apply text-xl font-bold my-2; }
