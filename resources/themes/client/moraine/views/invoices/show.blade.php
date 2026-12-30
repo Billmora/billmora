@@ -57,7 +57,18 @@
                             <tbody class="divide-y-2 divide-billmora-neutral-100 bg-white">
                                 @foreach ($invoice->items as $items)
                                     <tr>
-                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-800">{{ $items->description }}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-800">
+                                            <div>{{ $items->description }}</div>
+                                            @if ($items->service)
+                                                <a href="{{ route('client.services.show', ['service' => $items->service->service_number]) }}" class="inline-flex items-center gap-1 mt-1 text-xs font-semibold text-billmora-primary-500 hover:text-billmora-primary-600 hover:underline">
+                                                    {{ $items->service->service_number }} · {{ $items->service->name }}
+                                                </a>
+                                            @elseif ($items->registrant)
+                                                <a href="{{ route('client.registrants.show', ['registrant' => $items->registrant->registrant_number]) }}" class="inline-flex items-center gap-1 mt-1 text-xs font-semibold text-billmora-primary-500 hover:text-billmora-primary-600 hover:underline">
+                                                    {{ $items->registrant->domain }}
+                                                </a>
+                                            @endif
+                                        </td>
                                         <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-800">{{ $items->quantity }}</td>
                                         <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-800">{{ Currency::format($items->unit_price, $invoice->currency) }}</td>
                                         <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-800">{{ Currency::format($items->amount, $invoice->currency) }}</td>

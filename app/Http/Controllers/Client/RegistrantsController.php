@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Client;
 
+use Billmora;
 use App\Http\Controllers\Controller;
 use App\Models\Registrant;
 use App\Services\RegistrarService;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\Log;
 class RegistrantsController extends Controller
 {
     /**
-     * Display a listing of the user's registered domains.
+     * Display a listing of the user's registered domains with search and filters.
      *
      * @param  \Illuminate\Http\Request  $request
      * @return \Illuminate\View\View
@@ -22,16 +23,38 @@ class RegistrantsController extends Controller
     {
         $search = $request->input('search');
 
+        $filters = [
+            'status' => $request->input('filter_status'),
+            'registration_type' => $request->input('filter_registration_type'),
+            'date_from' => $request->input('filter_date_from'),
+            'date_to' => $request->input('filter_date_to'),
+            'expires_from' => $request->input('filter_expires_from'),
+            'expires_to' => $request->input('filter_expires_to'),
+        ];
+
         $query = Registrant::where('user_id', Auth::id())
             ->with(['tld']);
 
         if ($search) {
-            $query->where('domain', 'LIKE', "%{$search}%");
+            $query->where(function ($q) use ($search) {
+                $q->where('domain', 'like', "%{$search}%")
+                  ->orWhere('registrant_number', 'like', "%{$search}%")
+                  ->orWhere('status', 'like', "%{$search}%");
+            });
         }
 
-        $registrants = $query->orderBy('created_at', 'desc')->paginate(15);
+        $query->when($filters['status'], fn ($q, $status) => $q->where('status', $status))
+              ->when($filters['registration_type'], fn ($q, $type) => $q->where('registration_type', $type))
+              ->when($filters['date_from'], fn ($q, $date) => $q->whereDate('registered_at', '>=', $date))
+              ->when($filters['date_to'], fn ($q, $date) => $q->whereDate('registered_at', '<=', $date))
+              ->when($filters['expires_from'], fn ($q, $date) => $q->whereDate('expires_at', '>=', $date))
+              ->when($filters['expires_to'], fn ($q, $date) => $q->whereDate('expires_at', '<=', $date));
 
-        return view('client::registrants.index', compact('registrants', 'search'));
+        $registrants = $query->orderBy('created_at', 'desc')
+            ->paginate(Billmora::getGeneral('misc_client_pagination'))
+            ->withQueryString();
+
+        return view('client::registrants.index', compact('registrants', 'search', 'filters'));
     }
 
     /**

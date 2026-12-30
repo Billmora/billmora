@@ -14,20 +14,52 @@ use Illuminate\Support\Facades\Auth;
 class ServicesController extends Controller
 {
     /**
-     * Display a paginated list of user's services.
+     * Display a paginated list of user's services with search and filters.
      *
+     * @param  \Illuminate\Http\Request  $request
      * @return \Illuminate\View\View
      */
-    public function index()
+    public function index(Request $request)
     {
-        $services = Service::where('user_id', Auth::id())
+        $search = $request->input('search');
+
+        $filters = [
+            'status' => $request->input('filter_status'),
+            'billing_type' => $request->input('filter_billing_type'),
+            'date_from' => $request->input('filter_date_from'),
+            'date_to' => $request->input('filter_date_to'),
+            'due_date_from' => $request->input('filter_due_date_from'),
+            'due_date_to' => $request->input('filter_due_date_to'),
+        ];
+
+        $query = Service::where('user_id', Auth::id())
             ->with([
                 'package.catalog',
-            ])
-            ->orderBy('id', 'desc')
-            ->paginate(Billmora::getGeneral('misc_client_pagination'));
+            ]);
 
-        return view('client::services.index', compact('services'));
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('service_number', 'like', "%{$search}%")
+                  ->orWhere('name', 'like', "%{$search}%")
+                  ->orWhere('status', 'like', "%{$search}%")
+                  ->orWhereHas('package', function ($packageQuery) use ($search) {
+                      $packageQuery->where('name', 'like', "%{$search}%");
+                  });
+            });
+        }
+
+        $query->when($filters['status'], fn ($q, $status) => $q->where('status', $status))
+              ->when($filters['billing_type'], fn ($q, $type) => $q->where('billing_type', $type))
+              ->when($filters['date_from'], fn ($q, $date) => $q->whereDate('created_at', '>=', $date))
+              ->when($filters['date_to'], fn ($q, $date) => $q->whereDate('created_at', '<=', $date))
+              ->when($filters['due_date_from'], fn ($q, $date) => $q->whereDate('next_due_date', '>=', $date))
+              ->when($filters['due_date_to'], fn ($q, $date) => $q->whereDate('next_due_date', '<=', $date));
+
+        $services = $query->orderBy('id', 'desc')
+            ->paginate(Billmora::getGeneral('misc_client_pagination'))
+            ->withQueryString();
+
+        return view('client::services.index', compact('services', 'search', 'filters'));
     }
 
     /**

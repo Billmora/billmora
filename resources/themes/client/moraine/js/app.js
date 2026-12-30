@@ -103,12 +103,31 @@ document.addEventListener("alpine:init", () => {
         },
     });
 
+    Alpine.store("drawer", {
+        open: null,
+        show(name) {
+            this.open = name;
+        },
+        close() {
+            this.open = null;
+        },
+    });
+
     Alpine.effect(() => {
         const modalOpen = Alpine.store("modal")?.open;
         if (modalOpen) {
             overlayManager.open("modal");
         } else {
             overlayManager.close("modal");
+        }
+    });
+
+    Alpine.effect(() => {
+        const drawerOpen = Alpine.store("drawer")?.open;
+        if (drawerOpen) {
+            overlayManager.open("drawer");
+        } else {
+            overlayManager.close("drawer");
         }
     });
 });
