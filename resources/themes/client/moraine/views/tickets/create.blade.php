@@ -45,14 +45,21 @@
                     </option>
                 @endforeach
             </x-client::select>
-            <x-client::select
-                name="ticket_service_id"
-                label="{{ __('client/tickets.ticket_service_label') }}"
-            >
-                @foreach ($services as $service)
-                    <option value="{{ $service->id }}">{{ $service->name }} - ({{ ucwords($service->status) }})</option>
-                @endforeach
-            </x-client::select>
+            @php
+                $serviceOptions = $services->map(fn ($service) => [
+                    'value' => $service->id,
+                    'title' => ($service->service_number ? "{$service->service_number} - " : '') . $service->name,
+                    'subtitle' => ucwords($service->status),
+                ])->values()->all();
+            @endphp
+            <div class="md:col-span-2">
+                <x-client::singleselect
+                    name="ticket_service_id"
+                    label="{{ __('client/tickets.ticket_service_label') }}"
+                    :options="$serviceOptions"
+                    :selected="old('ticket_service_id')"
+                />
+            </div>
         </div>
         <x-client::input 
             name="ticket_subject"

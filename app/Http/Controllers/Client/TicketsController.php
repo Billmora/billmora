@@ -41,7 +41,7 @@ class TicketsController extends Controller
      */
     public function create()
     {
-        $services = Service::select('id', 'name', 'status')
+        $services = Service::select('id', 'service_number', 'name', 'status')
             ->where('user_id', Auth::id())
             ->get();
 
