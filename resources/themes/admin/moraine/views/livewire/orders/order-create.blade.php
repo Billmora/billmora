@@ -2,53 +2,62 @@
     @csrf
     <div class="grid gap-4">
         <div wire:key="order-metadata" class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full h-fit bg-white p-8 border-2 border-billmora-neutral-100 rounded-2xl">
-            <x-admin::singleselect 
-                wire:ignore
-                name="order_user" 
-                label="{{ __('admin/orders.user_label') }}" 
-                helper="{{ __('admin/orders.user_helper') }}" 
-                :options="$this->userOptions" 
-                :selected="old('order_user')" 
-                required
-            />
-            <x-admin::select 
-                wire:key="select-currency" 
-                wire:model.live="order_currency"
-                name="order_currency" 
-                label="{{ __('admin/orders.currency_label') }}" 
-                helper="{{ __('admin/orders.currency_helper') }}" 
-                required
-            >
-                @foreach ($this->currencies as $currency)
-                    <option value="{{ $currency->code }}" wire:key="opt-cur-{{ $currency->code }}">
-                        {{ $currency->code }}
-                    </option>
-                @endforeach
-            </x-admin::select>
-            <x-admin::singleselect 
-                name="order_coupon" 
-                label="{{ __('admin/orders.coupon_label') }}" 
-                helper="{{ __('admin/orders.coupon_helper') }}" 
-                :options="$this->couponOptions" 
-                :selected="old('order_coupon')" 
-            />
-            <x-admin::select 
-                wire:key="select-status"
-                name="order_status" 
-                label="{{ __('admin/orders.status_label') }}" 
-                helper="{{ __('admin/orders.status_helper') }}" 
-                required
-            >
-                @foreach(['pending', 'processing', 'completed', 'cancelled', 'failed'] as $status)
-                    <option value="{{ $status }}" wire:key="opt-stat-{{ $status }}" @selected(old('order_status', 'pending') == $status)>{{ ucfirst($status) }}</option>
-                @endforeach
-            </x-admin::select>
-            <x-admin::toggle 
-                name="order_email" 
-                label="{{ __('admin/orders.email_label') }}" 
-                helper="{{ __('admin/orders.email_helper') }}" 
-                :checked="old('order_email')" 
-            />
+            <div wire:ignore wire:key="wrap-order-user" class="w-full">
+                <x-admin::singleselect 
+                    name="order_user" 
+                    label="{{ __('admin/orders.user_label') }}" 
+                    helper="{{ __('admin/orders.user_helper') }}" 
+                    :options="$this->userOptions" 
+                    :selected="old('order_user')" 
+                    required
+                />
+            </div>
+            <div wire:key="wrap-order-currency" class="w-full">
+                <x-admin::select 
+                    wire:key="select-currency" 
+                    wire:model.live="order_currency"
+                    name="order_currency" 
+                    label="{{ __('admin/orders.currency_label') }}" 
+                    helper="{{ __('admin/orders.currency_helper') }}" 
+                    required
+                >
+                    @foreach ($this->currencies as $currency)
+                        <option value="{{ $currency->code }}" wire:key="opt-cur-{{ $currency->code }}">
+                            {{ $currency->code }}
+                        </option>
+                    @endforeach
+                </x-admin::select>
+            </div>
+            <div wire:ignore wire:key="wrap-order-coupon" class="w-full">
+                <x-admin::singleselect 
+                    name="order_coupon" 
+                    label="{{ __('admin/orders.coupon_label') }}" 
+                    helper="{{ __('admin/orders.coupon_helper') }}" 
+                    :options="$this->couponOptions" 
+                    :selected="old('order_coupon')" 
+                />
+            </div>
+            <div wire:key="wrap-order-status" class="w-full">
+                <x-admin::select 
+                    wire:key="select-status"
+                    name="order_status" 
+                    label="{{ __('admin/orders.status_label') }}" 
+                    helper="{{ __('admin/orders.status_helper') }}" 
+                    required
+                >
+                    @foreach(['pending', 'processing', 'completed', 'cancelled', 'failed'] as $status)
+                        <option value="{{ $status }}" wire:key="opt-stat-{{ $status }}" @selected(old('order_status', 'pending') == $status)>{{ ucfirst($status) }}</option>
+                    @endforeach
+                </x-admin::select>
+            </div>
+            <div wire:key="wrap-order-email" class="w-full">
+                <x-admin::toggle 
+                    name="order_email" 
+                    label="{{ __('admin/orders.email_label') }}" 
+                    helper="{{ __('admin/orders.email_helper') }}" 
+                    :checked="old('order_email')" 
+                />
+            </div>
         </div>
 
         <div wire:key="package-header">
