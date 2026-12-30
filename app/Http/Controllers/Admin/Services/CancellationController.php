@@ -36,7 +36,16 @@ class CancellationController extends Controller
     {
         $query = ServiceCancellation::with(['service.package.catalog', 'user', 'reviewedBy']);
 
-        if ($search = $request->input('search')) {
+        $search = $request->input('search');
+
+        $filters = [
+            'status' => $request->input('filter_status'),
+            'type' => $request->input('filter_type'),
+            'created_at_from' => $request->input('filter_created_at_from'),
+            'created_at_to' => $request->input('filter_created_at_to'),
+        ];
+
+        if ($search) {
             $query->where(function ($q) use ($search) {
                 $q->where('reason', 'like', "%{$search}%")
                 ->orWhere('status', 'like', "%{$search}%")
@@ -47,14 +56,46 @@ class CancellationController extends Controller
                               ->orWhere('last_name', 'like', "%{$search}%");
                 })
                 ->orWhereHas('service', function ($serviceQuery) use ($search) {
-                    $serviceQuery->where('name', 'like', "%{$search}%");
+                    $serviceQuery->where('name', 'like', "%{$search}%")
+                                 ->orWhere('service_number', 'like', "%{$search}%");
                 });
             });
         }
 
-        $cancellations = $query->latest()->paginate(Billmora::getGeneral('misc_admin_pagination'));
+        $cancellations = $this->filterCancellation($query, $filters)
+            ->latest()
+            ->paginate(Billmora::getGeneral('misc_admin_pagination'))
+            ->withQueryString();
             
-        return view('admin::services.cancellations.index', compact('cancellations'));
+        return view('admin::services.cancellations.index', compact('cancellations', 'search', 'filters'));
+    }
+
+    /**
+     * Apply advanced filters to the service cancellation query.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder  $query
+     * @param  array  $filters
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    protected function filterCancellation(\Illuminate\Database\Eloquent\Builder $query, array $filters)
+    {
+        $query->when($filters['status'], function ($q, $status) {
+            $q->where('status', $status);
+        });
+
+        $query->when($filters['type'], function ($q, $type) {
+            $q->where('type', $type);
+        });
+
+        $query->when($filters['created_at_from'], function ($q, $dateFrom) {
+            $q->whereDate('created_at', '>=', $dateFrom);
+        });
+
+        $query->when($filters['created_at_to'], function ($q, $dateTo) {
+            $q->whereDate('created_at', '<=', $dateTo);
+        });
+
+        return $query;
     }
 
     /**
