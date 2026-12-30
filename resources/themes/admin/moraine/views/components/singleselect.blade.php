@@ -3,12 +3,15 @@
     'label' => null,
     'options' => [],
     'selected' => null,
-    'error' => $errors->first($name),
+    'error' => null,
     'required' => null,
     'helper' => null,
+    'disabled' => false,
 ])
 
 @php
+    $errorKey = trim(preg_replace('/\.+/', '.', preg_replace('/\[(.*?)\]/', '.$1', $name)), '.');
+    $resolvedError = $error ?? $errors->first($errorKey);
     $normalizedOptions = collect($options)
         ->values()
         ->map(fn ($o) => [
@@ -23,10 +26,11 @@
     x-data="{
         open: false,
         search: '',
+        disabled: {{ $disabled ? 'true' : 'false' }},
         selected: @js($selected) !== null && @js($selected) !== undefined && @js($selected) !== ''
             ? String(@js($selected)) 
             : null,
-        errorVisible: {{ $error ? 'true' : 'false' }},
+        errorVisible: {{ $resolvedError ? 'true' : 'false' }},
         options: @js($normalizedOptions),
         select(value) {
             this.selected = String(value);
@@ -76,12 +80,14 @@
     @endif
     <div class="relative my-1">
         <div 
-            tabindex="0"
-            x-on:click="open = !open"
+            tabindex="{{ $disabled ? '-1' : '0' }}"
+            x-on:click="if (!disabled) open = !open"
             @class([
-                'cursor-pointer border-2 px-3 py-2 bg-white text-slate-700 rounded-lg focus-within:ring-2 ring-billmora-primary-500',
-                'border-red-400' => $error,
-                'border-billmora-neutral-100' => !$error,
+                'border-2 px-3 py-2 text-slate-700 rounded-lg focus-within:ring-2 ring-billmora-primary-500',
+                'bg-billmora-neutral-50 cursor-not-allowed opacity-50' => $disabled,
+                'bg-white cursor-pointer' => !$disabled,
+                'border-red-400' => $resolvedError,
+                'border-billmora-neutral-100' => !$resolvedError,
             ])
         >
             <span x-show="!selected" class="text-slate-500">{{ __('common.choose_option') }}</span>
@@ -89,18 +95,20 @@
                 <span class="inline-flex items-center gap-1 bg-billmora-neutral-100 px-2 py-1 text-sm text-slate-600 font-semibold rounded-md break-all max-w-full">
                     <span x-text="getSelectedTitle()"></span>
                 </span>
-                <button 
-                    type="button" 
-                    x-on:click.stop="clear()" 
-                    class="hover:text-red-400 cursor-pointer shrink-0"
-                >
-                    <x-lucide-x class="w-auto h-4" />
-                </button>
+                @if (!$disabled)
+                    <button 
+                        type="button" 
+                        x-on:click.stop="clear()" 
+                        class="hover:text-red-400 cursor-pointer shrink-0"
+                    >
+                        <x-lucide-x class="w-auto h-4" />
+                    </button>
+                @endif
             </div>
         </div>
         <div 
             x-cloak
-            x-show="open"
+            x-show="open && !disabled"
             x-on:click.away="open = false"
             class="absolute z-10 mt-1 w-full bg-white border-2 border-billmora-neutral-100 rounded-xl p-3"
         >
@@ -128,7 +136,10 @@
                                 <span>{{ $option['subtitle'] }}</span>
                             @endif
                         </div>
-                        <span x-show="isSelected(@js($option['value']))" x-cloak class="shrink-0">
+                        <span
+                            class="shrink-0 opacity-0"
+                            :class="isSelected(@js($option['value'])) ? 'opacity-100' : 'opacity-0'"
+                        >
                             <x-lucide-check class="w-auto h-5" />
                         </span>
                     </li>
@@ -140,9 +151,9 @@
         </div>
     </div>
     <input type="hidden" name="{{ $name }}" x-model="selected">
-    @if ($error)
+    @if ($resolvedError)
         <p class="mt-1 text-sm text-red-400 font-semibold" x-show="errorVisible">
-            {{ $error }}
+            {{ $resolvedError }}
         </p>
     @elseif ($helper)
         <p class="mt-1 text-sm text-slate-500">{{ $helper }}</p>

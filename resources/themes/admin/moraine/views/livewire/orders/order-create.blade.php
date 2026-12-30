@@ -86,22 +86,30 @@
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        @php $pkgOptions = $this->getAvailablePackagesFor($pi); @endphp
-                        <x-admin::select 
+                        @php
+                            $pkgOptions = $this->getAvailablePackagesFor($pi);
+                            $pkgSelectOptions = $pkgOptions->map(fn ($pkg) => [
+                                'value' => $pkg->id,
+                                'title' => $pkg->catalog?->name ? "{$pkg->catalog->name} - {$pkg->name}" : $pkg->name,
+                            ])->values()->all();
+                        @endphp
+                        <div
                             wire:key="pkg-sel-{{ $pi }}-{{ $order_currency ?: 'none' }}"
-                            wire:model.live="packageItems.{{ $pi }}.package_id"
-                            name="package_items[{{ $pi }}][package_id]" 
-                            label="{{ __('admin/orders.package_label') }}" 
-                            helper="{{ __('admin/orders.package_helper') }}"
-                            required 
-                            :disabled="empty($order_currency)"
+                            x-on:picked.stop="$wire.set('packageItems.{{ $pi }}.package_id', $event.detail.value ?? '')"
+                            class="w-full"
                         >
-                            @foreach ($pkgOptions as $pkg)
-                                <option value="{{ $pkg->id }}" wire:key="opt-pkg-{{ $pi }}-{{ $pkg->id }}">
-                                    {{ $pkg->catalog->name ?? '' }} - {{ $pkg->name }}
-                                </option>
-                            @endforeach
-                        </x-admin::select>
+                            <div wire:ignore class="w-full">
+                                <x-admin::singleselect
+                                    name="package_items[{{ $pi }}][package_id]"
+                                    label="{{ __('admin/orders.package_label') }}"
+                                    helper="{{ __('admin/orders.package_helper') }}"
+                                    :options="$pkgSelectOptions"
+                                    :selected="old('package_items.' . $pi . '.package_id', $pkgItem['package_id'] ?? null)"
+                                    :disabled="empty($order_currency)"
+                                    required
+                                />
+                            </div>
+                        </div>
 
                         @php $billingPrices = $this->getAvailablePricesFor($pi); @endphp
                         <x-admin::select 
@@ -404,21 +412,29 @@
                             required 
                         />
 
-                        <x-admin::select 
+                        @php
+                            $tldSelectOptions = $this->availableTlds->map(fn ($tld) => [
+                                'value' => $tld->id,
+                                'title' => $tld->tld,
+                            ])->values()->all();
+                        @endphp
+                        <div
                             wire:key="dom-tld-{{ $di }}-{{ $order_currency ?: 'none' }}"
-                            wire:model.live="domainItems.{{ $di }}.tld_id"
-                            name="domain_items[{{ $di }}][tld_id]" 
-                            label="{{ __('admin/orders.domain_tld_label') }}" 
-                            helper="{{ __('admin/orders.domain_tld_helper') }}"
-                            required
-                            :disabled="empty($order_currency)"
+                            x-on:picked.stop="$wire.set('domainItems.{{ $di }}.tld_id', $event.detail.value ?? '')"
+                            class="w-full"
                         >
-                            @foreach ($this->availableTlds as $tld)
-                                <option value="{{ $tld->id }}" wire:key="opt-tld-{{ $di }}-{{ $tld->id }}">
-                                    {{ $tld->tld }}
-                                </option>
-                            @endforeach
-                        </x-admin::select>
+                            <div wire:ignore class="w-full">
+                                <x-admin::singleselect
+                                    name="domain_items[{{ $di }}][tld_id]"
+                                    label="{{ __('admin/orders.domain_tld_label') }}"
+                                    helper="{{ __('admin/orders.domain_tld_helper') }}"
+                                    :options="$tldSelectOptions"
+                                    :selected="old('domain_items.' . $di . '.tld_id', $domItem['tld_id'] ?? null)"
+                                    :disabled="empty($order_currency)"
+                                    required
+                                />
+                            </div>
+                        </div>
 
                         <x-admin::input 
                             wire:key="dom-years-{{ $di }}"
