@@ -7,6 +7,8 @@
     'required' => null,
     'helper' => null,
     'disabled' => false,
+    'filterBy' => null,
+    'filterValue' => null,
 ])
 
 @php
@@ -18,6 +20,7 @@
             'value' => (string) ($o['value'] ?? ''),
             'title' => (string) ($o['title'] ?? ''),
             'subtitle' => (string) ($o['subtitle'] ?? ''),
+            'group' => isset($o['group']) ? (string) $o['group'] : '',
         ])
         ->all();
 @endphp
@@ -27,6 +30,10 @@
         open: false,
         search: '',
         disabled: {{ $disabled ? 'true' : 'false' }},
+        filterBy: @js($filterBy),
+        activeGroup: @js($filterValue) !== null && @js($filterValue) !== undefined && @js($filterValue) !== ''
+            ? String(@js($filterValue))
+            : null,
         selected: @js($selected) !== null && @js($selected) !== undefined && @js($selected) !== ''
             ? String(@js($selected)) 
             : null,
@@ -51,21 +58,26 @@
             const option = this.options.find(o => o.value === this.selected);
             return option ? option.title : '';
         },
-        matchesSearch(title, subtitle = '') {
+        matchesSearch(title, subtitle = '', group = '') {
+            if (this.filterBy && (!this.activeGroup || String(group) !== this.activeGroup)) return false;
             if (this.search === '') return true;
             const q = this.search.toLowerCase();
             return (title ?? '').toLowerCase().includes(q) ||
                 (subtitle ?? '').toLowerCase().includes(q);
         },
         hasMatchingOptions() {
-            if (this.search === '') return this.options.length > 0;
             const q = this.search.toLowerCase();
-            return this.options.some(o =>
-                (o.title ?? '').toLowerCase().includes(q) ||
-                (o.subtitle ?? '').toLowerCase().includes(q)
-            );
+            return this.options.some(o => {
+                if (this.filterBy && (!this.activeGroup || o.group !== this.activeGroup)) return false;
+                if (q === '') return true;
+                return (o.title ?? '').toLowerCase().includes(q) ||
+                    (o.subtitle ?? '').toLowerCase().includes(q);
+            });
         }
     }"
+    @if ($filterBy)
+        x-on:picked.window="if ($event.detail.name === filterBy) { const next = $event.detail.value !== null && $event.detail.value !== undefined && $event.detail.value !== '' ? String($event.detail.value) : null; if (activeGroup !== next) { activeGroup = next; if (selected && !options.some(o => o.value === selected && o.group === activeGroup)) clear(); } }"
+    @endif
     {{ $attributes->merge(['class' => 'w-full']) }}
 >
     @if ($label)
@@ -110,7 +122,7 @@
             x-cloak
             x-show="open && !disabled"
             x-on:click.away="open = false"
-            class="absolute z-10 mt-1 w-full bg-white border-2 border-billmora-neutral-100 rounded-xl p-3"
+            class="absolute z-30 mt-1 w-full bg-white border-2 border-billmora-neutral-100 rounded-xl p-3"
         >
             <input 
                 type="text"
@@ -123,7 +135,7 @@
                 @foreach ($normalizedOptions as $option)
                     <li 
                         wire:key="ss-{{ $name }}-{{ $option['value'] }}"
-                        x-show="matchesSearch(@js($option['title']), @js($option['subtitle']))"
+                        x-show="matchesSearch(@js($option['title']), @js($option['subtitle']), @js($option['group']))"
                         x-on:click="select(@js($option['value']))"
                         class="flex items-center justify-between px-3 py-2 rounded-lg cursor-pointer transition ease-in-out duration-150"
                         :class="isSelected(@js($option['value'])) 

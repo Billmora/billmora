@@ -5,30 +5,6 @@
 @section('body')
 <form action="{{ route('admin.tickets.update', ['ticket' => $ticket->id]) }}" method="POST"
     class="flex flex-col gap-5"
-    x-data="{
-        attachments: [{ id: 1 }],
-        nextId: 2,
-        selectedUser: {{ old('ticket_user_id', $ticket->user_id) }},
-        allServices: @js($services->map(fn($s) => [
-            'value' => $s->id,
-            'label' => $s->name,
-            'status' => $s->status,
-            'user_id' => $s->user_id,
-        ])->toArray()),
-        filteredServices() {
-            if (!this.selectedUser) return [];
-            return this.allServices.filter(s => s.user_id === this.selectedUser);
-        },
-        add() {
-            this.attachments.push({ id: this.nextId++ });
-        },
-        remove(id) {
-            if (this.attachments.length > 1) {
-                this.attachments = this.attachments.filter(a => a.id !== id);
-            }
-        }
-    }"
-    x-on:picked.window="if ($event.detail.name === 'ticket_user_id') selectedUser = $event.detail.value"
     novalidate
 >
     @csrf
@@ -86,21 +62,23 @@
                 :options="$assignedOptions"
                 :selected="old('ticket_assigned_id', $ticket->assigned_to)"
             />
-            <x-admin::select
+            @php
+                $serviceOptions = $services->map(fn ($s) => [
+                    'value' => $s->id,
+                    'title' => ($s->service_number ? "{$s->service_number} - " : '') . $s->name,
+                    'subtitle' => ucfirst($s->status),
+                    'group' => $s->user_id,
+                ])->values()->all();
+            @endphp
+            <x-admin::singleselect
                 name="ticket_service_id"
                 label="{{ __('admin/tickets.ticket_service_label') }}"
                 helper="{{ __('admin/tickets.ticket_service_helper') }}"
-            >
-                <template x-if="selectedUser && filteredServices().length > 0">
-                    <template x-for="service in filteredServices()" :key="service.value">
-                        <option
-                            :value="service.value"
-                            :selected="service.value == '{{ old('ticket_service_id', $ticket->service_id) }}'"
-                            x-text="service.label + ' (' + service.status + ')'"
-                        ></option>
-                    </template>
-                </template>
-            </x-admin::select>
+                :options="$serviceOptions"
+                :selected="old('ticket_service_id', $ticket->service_id)"
+                filter-by="ticket_user_id"
+                :filter-value="old('ticket_user_id', $ticket->user_id)"
+            />
         </div>
     </div>
     <div class="flex gap-4 ml-auto">

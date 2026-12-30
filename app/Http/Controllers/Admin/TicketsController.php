@@ -101,7 +101,7 @@ class TicketsController extends Controller
             ->values()
             ->toArray();
 
-        $services = Service::select('id', 'name', 'status', 'user_id')->get();
+        $services = Service::select('id', 'service_number', 'name', 'status', 'user_id')->get();
 
         return view('admin::tickets.create', compact('userOptions', 'assignedOptions', 'services'));
     }
@@ -198,7 +198,7 @@ class TicketsController extends Controller
             ->values()
             ->toArray();
 
-        $services = Service::select('id', 'name', 'status', 'user_id')->get();
+        $services = Service::select('id', 'service_number', 'name', 'status', 'user_id')->get();
 
         return view('admin::tickets.edit', compact('ticket', 'userOptions', 'assignedOptions', 'services'));
     }
