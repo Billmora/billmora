@@ -48,4 +48,14 @@ class InvoiceItem extends Model
         return $this->belongsTo(Service::class);
     }
 
+    /**
+     * Get the domain registrant associated with this invoice item.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     */
+    public function registrant()
+    {
+        return $this->belongsTo(Registrant::class);
+    }
+
 }

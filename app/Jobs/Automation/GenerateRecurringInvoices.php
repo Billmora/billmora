@@ -97,7 +97,7 @@ class GenerateRecurringInvoices implements ShouldQueue
                     InvoiceItem::create([
                         'invoice_id' => $invoice->id,
                         'service_id' => $service->id,
-                        'description' => "Service Renewal - {$service->name} ({$currentDueDate} - {$newDueDate})",
+                        'description' => "Service Renewal - {$service->service_number} ({$service->name}) ({$currentDueDate} - {$newDueDate})",
                         'quantity' => 1,
                         'unit_price' => $service->price,
                         'amount' => $service->price,
