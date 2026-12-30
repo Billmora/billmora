@@ -3,10 +3,11 @@
 namespace App\Providers;
 
 use App\Models\Plugin;
-use Illuminate\Support\ServiceProvider;
 use App\Services\PluginManager;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\ServiceProvider;
 
 class PluginServiceProvider extends ServiceProvider
 {
@@ -29,6 +30,10 @@ class PluginServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        if (PluginManager::shouldSkipPluginBoot()) {
+            return;
+        }
+
         if ($this->app->runningInConsole()) {
             try {
                 if (!Schema::hasTable('plugins')) {
@@ -41,10 +46,14 @@ class PluginServiceProvider extends ServiceProvider
 
         try {
             $pluginManager = $this->app->make(PluginManager::class);
-            
             $activePlugins = Plugin::where('is_active', true)->get();
+        } catch (\Throwable $e) {
+            Log::error('Failed to query active plugins: ' . $e->getMessage());
+            return;
+        }
 
-            foreach ($activePlugins as $pluginRecord) {
+        foreach ($activePlugins as $pluginRecord) {
+            try {
                 $instance = $pluginManager->bootInstance($pluginRecord);
 
                 if ($instance) {
@@ -58,9 +67,9 @@ class PluginServiceProvider extends ServiceProvider
                         }
                     }
                 }
+            } catch (\Throwable $e) {
+                Log::error("Failed to boot plugin [{$pluginRecord->type}/{$pluginRecord->provider}]: " . $e->getMessage());
             }
-        } catch (\Exception $e) {
-            \Log::error("Failed to boot plugins: " . $e->getMessage());
         }
     }
 }
