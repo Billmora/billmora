@@ -19,10 +19,9 @@ class CatalogController extends Controller
      */
     public function index(Request $request, Catalog $catalog)
     {
-        $catalog->when(!Auth::user() || !Auth::user()->isAdmin(), function ($query) {
-                $query->where('status', 'visible');
-            })
-            ->firstOrFail();
+        if ((!Auth::check() || !Auth::user()->isAdmin()) && $catalog->status !== 'visible') {
+            abort(404);
+        }
 
         $packages = $catalog->packages()
             ->with(['prices', 'catalog'])
@@ -30,9 +29,7 @@ class CatalogController extends Controller
             ->get();
 
         $catalogs = Catalog::select('id', 'name', 'slug', 'description', 'icon', 'status')
-            ->when(!Auth::user() || !Auth::user()->isAdmin(), function ($query) {
-                $query->where('status', 'visible');
-            })
+            ->where('status', 'visible')
             ->get();
 
         return view('client::store.catalog.index', compact('packages', 'catalogs', 'catalog'));
