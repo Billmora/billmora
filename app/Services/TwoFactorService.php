@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use Illuminate\Support\Str;
 use PragmaRX\Google2FAQRCode\Google2FA;
+use PragmaRX\Google2FAQRCode\QRCode\Bacon;
 
 class TwoFactorService
 {
@@ -20,7 +22,7 @@ class TwoFactorService
      */
     public function __construct()
     {
-        $this->google2fa = new Google2FA();
+        $this->google2fa = new Google2FA(new Bacon(new SvgImageBackEnd()));
     }
 
     /**
