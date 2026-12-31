@@ -30,7 +30,7 @@
                     <tbody class="divide-y-2 divide-billmora-neutral-100 bg-white">
                         @forelse ($coupons as $coupon)
                         <tr>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-800">{{ $loop->iteration }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-800">{{ ($coupons->firstItem() ?? 1) + $loop->index }}</td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-800">{{ $coupon->code }}</td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-800">{{ $coupon->start_at?->format(Billmora::getGeneral('company_date_format')) }}</td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-800">{{ $coupon->expires_at?->format(Billmora::getGeneral('company_date_format')) }}</td>

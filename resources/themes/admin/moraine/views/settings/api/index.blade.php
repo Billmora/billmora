@@ -51,7 +51,7 @@
                         <tbody class="divide-y-2 divide-billmora-neutral-100 bg-white">
                             @forelse ($tokens as $token)
                             <tr>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-800">{{ $loop->iteration }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-800">{{ ($tokens->firstItem() ?? 1) + $loop->index }}</td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-800 font-medium">{{ str_replace('billmora-api:', '', $token->name) }}</td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-800">
                                     @if (in_array('*', $token->abilities ?? []))

@@ -101,7 +101,7 @@
                     <tbody class="divide-y-2 divide-billmora-neutral-100 bg-white">
                         @forelse ($cancellations as $cancellation)
                             <tr>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-800">{{ $loop->iteration }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-800">{{ ($cancellations->firstItem() ?? 1) + $loop->index }}</td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-800">
                                     <a href="{{ route('admin.services.edit', ['service' => $cancellation->service->id]) }}" class="inline-flex items-center text-sm font-semibold text-billmora-primary-500 hover:text-billmora-primary-hover">{{ $cancellation->service->service_number }}</a>
                                 </td>

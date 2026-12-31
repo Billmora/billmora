@@ -64,7 +64,7 @@
                             @forelse ($histories as $history)
                                 <tr>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-800">
-                                        {{ $histories->total() - $loop->index }}</td>
+                                        {{ $histories->total() - (($histories->firstItem() ?? 1) - 1 + $loop->index) }}</td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-800">
                                         <a href="{{ route('admin.audits.email.show', ['id' => $history->id]) }}"
                                             class="inline-flex items-center text-sm font-semibold text-billmora-primary-500 hover:text-billmora-primary-hover">{{ $history->event }}</a>

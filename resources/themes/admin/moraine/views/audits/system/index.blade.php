@@ -60,7 +60,7 @@
                             @forelse ($logs as $log)
                                 <tr>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-800">
-                                        {{ $logs->total() - $loop->index }}</td>
+                                        {{ $logs->total() - (($logs->firstItem() ?? 1) - 1 + $loop->index) }}</td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-800">
                                         <a href="{{ route('admin.audits.system.show', ['id' => $log->id]) }}"
                                             class="inline-flex items-center text-sm font-semibold text-billmora-primary-500 hover:text-billmora-primary-hover">{{ $log->event }}</a>

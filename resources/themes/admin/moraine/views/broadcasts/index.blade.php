@@ -116,7 +116,7 @@
                         <tbody class="divide-y-2 divide-billmora-neutral-100 bg-white">
                             @forelse ($broadcasts as $broadcast)
                                 <tr>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-800">{{ $loop->iteration }}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-800">{{ ($broadcasts->firstItem() ?? 1) + $loop->index }}</td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-800">{{ $broadcast->subject }}
                                     </td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-800">
