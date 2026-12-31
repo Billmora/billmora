@@ -9,15 +9,6 @@
             </h3>
         </div>
         <ul class="grid gap-4 p-6">
-            <li class="grid grid-cols-2 text-start items-center">
-                <span class="text-slate-500 font-semibold">
-                    Registrar
-                </span>
-                <span class="text-slate-600 font-semibold">
-                    {{ $registrant->plugin->name ?? '-' }}
-                </span>
-            </li>
-            <hr class="border-t-2 border-billmora-neutral-100">
             @for($i = 0; $i < 5; $i++)
                 <li class="grid grid-cols-2 text-start items-center">
                     <span class="text-slate-500 font-semibold">
