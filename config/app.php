@@ -29,6 +29,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Self-Update Toggle
+    |--------------------------------------------------------------------------
+    |
+    | Controls whether in-place self-updates can be executed from the admin
+    | panel or CLI. Set BILLMORA_SELF_UPDATE=false in immutable container
+    | deployments where upgrades happen by redeploying images.
+    |
+    */
+
+    'self_update_enabled' => env('BILLMORA_SELF_UPDATE', true),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------
     |

@@ -164,6 +164,16 @@ class UpdateService
     }
 
     /**
+     * Determine whether in-place self-updates are enabled for this deployment.
+     *
+     * @return bool
+     */
+    public function isSelfUpdateEnabled(): bool
+    {
+        return (bool) config('app.self_update_enabled', true);
+    }
+
+    /**
      * Get the current application version.
      *
      * @return string
@@ -262,6 +272,10 @@ class UpdateService
      */
     public function executeUpdate(?callable $onLog = null, bool $dryRun = false): array
     {
+        if (!$dryRun && !$this->isSelfUpdateEnabled()) {
+            return ['success' => false, 'logs' => [['time' => now()->format('H:i:s'), 'message' => __('admin/update.docker.disabled_error'), 'status' => 'error']], 'version' => null];
+        }
+
         $release = $this->getLatestRelease();
 
         if (!$dryRun && (!$release || !$this->isUpdateAvailable())) {

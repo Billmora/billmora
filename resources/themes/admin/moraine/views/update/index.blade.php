@@ -16,7 +16,7 @@
                         {{ __('admin/update.actions.check') }}
                     </button>
                 </form>
-                @if($isUpdateAvailable && $release)
+                @if($selfUpdateEnabled && $isUpdateAvailable && $release)
                     @can('update.execute')
                         <button type="button" id="updateBtn"
                             x-data
@@ -66,6 +66,13 @@
                 @endif
             </div>
         </div>
+
+        @if(!$selfUpdateEnabled)
+            <x-admin::alert variant="primary" title="{{ __('admin/update.docker.title') }}">
+                <p class="text-sm">{{ __('admin/update.docker.description') }}</p>
+                <code class="mt-1 inline-block px-2.5 py-1 text-xs font-mono bg-white/80 border border-violet-200 rounded-md text-slate-700">{{ __('admin/update.docker.command') }}</code>
+            </x-admin::alert>
+        @endif
 
         {{-- Requirements Card (Compact 2-Column Original Style) --}}
         <div class="bg-white rounded-2xl p-5 border-2 border-billmora-neutral-100 grid gap-4">
@@ -158,7 +165,7 @@
     </div>
 
     {{-- Confirmation Modal --}}
-    @if($isUpdateAvailable && $release)
+    @if($selfUpdateEnabled && $isUpdateAvailable && $release)
         <x-admin::modal.content
             modal="updateConfirmationModal"
             size="lg"

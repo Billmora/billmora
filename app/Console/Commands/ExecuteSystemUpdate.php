@@ -31,6 +31,11 @@ class ExecuteSystemUpdate extends Command
     {
         $isDryRun = $this->option('dry-run');
 
+        if (!$isDryRun && !$updater->isSelfUpdateEnabled()) {
+            $this->error(__('admin/update.docker.disabled_error'));
+            return self::FAILURE;
+        }
+
         if (!$updater->acquireLock()) {
             $this->warn('Another update process is already running.');
             Log::channel('single')->warning('[SystemUpdate] Skipped duplicate execution due to active lock');

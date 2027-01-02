@@ -45,6 +45,7 @@ class UpdateController extends Controller
         $release = $updateService->getLatestRelease();
         $currentVersion = $updateService->getCurrentVersion();
         $isUpdateAvailable = $updateService->isUpdateAvailable();
+        $selfUpdateEnabled = $updateService->isSelfUpdateEnabled();
         $requirements = $updateService->checkRequirements();
         $allRequirementsMet = collect($requirements)->every(fn ($r) => $r['satisfied']);
 
@@ -52,6 +53,7 @@ class UpdateController extends Controller
             'release',
             'currentVersion',
             'isUpdateAvailable',
+            'selfUpdateEnabled',
             'requirements',
             'allRequirementsMet',
         ));
@@ -81,6 +83,11 @@ class UpdateController extends Controller
      */
     public function execute(Request $request, UpdateService $updateService)
     {
+        if (!$updateService->isSelfUpdateEnabled()) {
+            return redirect()->route('admin.update')
+                ->with('error', __('admin/update.docker.disabled_error'));
+        }
+
         // Prevent duplicate execution if already running (atomic lock + status check)
         $status = UpdateService::readStatus();
         if ($status['state'] === 'running') {
