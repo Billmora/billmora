@@ -75,7 +75,7 @@ class ThemeSeeder extends Seeder
         ];
 
         foreach ($themes as $type => $config) {
-            Theme::updateOrCreate(
+            Theme::firstOrCreate(
                 [
                     'type' => $type, 
                     'provider' => 'moraine'

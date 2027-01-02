@@ -1472,7 +1472,7 @@ class NotificationSeeder extends Seeder
         ];
 
         foreach ($notifications as $notification) {
-            $mail = Notification::updateOrCreate(
+            $mail = Notification::firstOrCreate(
                 ['key' => $notification['key']],
                 [
                     'name' => $notification['name'],
@@ -1481,7 +1481,7 @@ class NotificationSeeder extends Seeder
             );
 
             foreach ($notification['translations'] as $lang => $data) {
-                $mail->translations()->updateOrCreate(
+                $mail->translations()->firstOrCreate(
                     ['lang' => $lang],
                     $data
                 );

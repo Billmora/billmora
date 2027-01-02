@@ -147,12 +147,12 @@ class SettingSeeder extends Seeder
         ];
 
         /**
-         * Insert or update each setting record.
+         * Insert each setting record only if it does not already exist.
          *
-         * If a setting with the same category and key exists, update its value.
+         * Preserves user-modified values while adding newly introduced setting keys.
          */
         foreach ($settings as $setting) {
-            Setting::updateOrCreate(
+            Setting::firstOrCreate(
                 ['category' => $setting['category'], 'key' => $setting['key']],
                 ['value' => $setting['value']]
             );

@@ -13,15 +13,17 @@ class CurrencySeeder extends Seeder
      */
     public function run(): void
     {
-        Currency::updateOrCreate(
-            ['code' => 'USD'],
-            [
-                'prefix' => '$',
-                'suffix' => null,
-                'format' => '1,234.56',
-                'base_rate' => 1.00000000,
-                'is_default' => true,
-            ]
-        );
+        if (Currency::exists()) {
+            return;
+        }
+
+        Currency::create([
+            'code' => 'USD',
+            'prefix' => '$',
+            'suffix' => null,
+            'format' => '1,234.56',
+            'base_rate' => 1.00000000,
+            'is_default' => true,
+        ]);
     }
 }

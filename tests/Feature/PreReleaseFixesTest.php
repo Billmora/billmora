@@ -4,9 +4,13 @@ namespace Tests\Feature;
 
 use App\Models\Catalog;
 use App\Models\Currency;
+use App\Models\Notification;
+use App\Models\Setting;
+use App\Models\Theme;
 use App\Models\User;
 use App\Services\TwoFactorService;
 use Billmora;
+use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\ThemeSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -143,5 +147,66 @@ class PreReleaseFixesTest extends TestCase
             ->assertViewHas('catalogs', function ($catalogs) {
                 return $catalogs->pluck('slug')->all() === ['visible-hosting'];
             });
+    }
+
+    public function test_database_seeder_is_idempotent_and_preserves_user_customizations(): void
+    {
+        // Customize existing data before re-running DatabaseSeeder
+        Setting::updateOrCreate(
+            ['category' => 'general', 'key' => 'company_name'],
+            ['value' => 'My Custom Host']
+        );
+
+        $clientTheme = Theme::where('type', 'client')->where('provider', 'moraine')->firstOrFail();
+        $clientTheme->update([
+            'is_active' => false,
+            'config' => array_merge($clientTheme->config ?? [], ['auth_message_title' => 'Custom Welcome']),
+        ]);
+
+        // Replace default USD with custom default currency IDR
+        Currency::query()->delete();
+        Currency::create([
+            'code' => 'IDR',
+            'prefix' => 'Rp',
+            'suffix' => null,
+            'format' => '1.234,56',
+            'base_rate' => 1,
+            'is_default' => true,
+        ]);
+
+        // Initial seed creates notifications and any missing settings/themes
+        $this->seed(DatabaseSeeder::class);
+
+        $notification = Notification::where('key', 'user_registration')->firstOrFail();
+        $notification->translations()->where('lang', 'en_US')->update([
+            'subject' => 'Custom Registration Subject',
+        ]);
+
+        // Remove one setting key to verify new keys are still seeded on re-run
+        Setting::where('category', 'general')->where('key', 'ordering_max_quantity')->delete();
+
+        // Re-run full DatabaseSeeder (simulates container restart/redeploy)
+        $this->seed(DatabaseSeeder::class);
+
+        $this->assertSame(
+            'My Custom Host',
+            Setting::where('category', 'general')->where('key', 'company_name')->value('value')
+        );
+        $this->assertSame(
+            10,
+            Setting::where('category', 'general')->where('key', 'ordering_max_quantity')->value('value')
+        );
+
+        $clientTheme->refresh();
+        $this->assertFalse($clientTheme->is_active);
+        $this->assertSame('Custom Welcome', $clientTheme->config['auth_message_title'] ?? null);
+
+        $this->assertSame(
+            'Custom Registration Subject',
+            $notification->translations()->where('lang', 'en_US')->value('subject')
+        );
+
+        $this->assertSame(['IDR'], Currency::pluck('code')->all());
+        $this->assertTrue((bool) Currency::where('code', 'IDR')->value('is_default'));
     }
 }
