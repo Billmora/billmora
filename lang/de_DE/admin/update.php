@@ -62,6 +62,13 @@ return [
         'backup' => 'Please make sure to backup your database and application files before proceeding with the update.',
     ],
 
+    'docker' => [
+        'title' => 'Container-Managed Updates',
+        'description' => 'In-app self-update is disabled for this deployment. To upgrade safely across app, worker, and scheduler containers, pull the new image and redeploy from your container panel or run:',
+        'command' => 'docker compose pull && docker compose up -d',
+        'disabled_error' => 'In-app self-update is disabled in this environment. Please upgrade by pulling the new container image and redeploying.',
+    ],
+
     'maintenance_message' => 'System is being updated. Please check back shortly.',
 
     'steps' => [
