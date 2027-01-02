@@ -144,4 +144,30 @@ class UpdateServiceHardeningTest extends TestCase
         $blade = File::get(resource_path('themes/admin/moraine/views/update/progress.blade.php'));
         $this->assertDoesNotMatchRegularExpression('/[\x{2300}-\x{27BF}\x{1F300}-\x{1FAFF}]/u', $blade);
     }
+
+    public function test_self_update_toggle_blocks_service_and_command_when_disabled(): void
+    {
+        config(['app.self_update_enabled' => false]);
+
+        $service = new UpdateService();
+        $this->assertFalse($service->isSelfUpdateEnabled());
+
+        $result = $service->executeUpdate(null, false);
+        $this->assertFalse($result['success']);
+        $this->assertNull($result['version']);
+        $this->assertSame(__('admin/update.docker.disabled_error'), $result['logs'][0]['message']);
+
+        $this->artisan('billmora:update:execute')
+            ->expectsOutput(__('admin/update.docker.disabled_error'))
+            ->assertFailed();
+    }
+
+    public function test_update_view_shows_docker_alert_and_requirements_when_self_update_disabled(): void
+    {
+        $blade = File::get(resource_path('themes/admin/moraine/views/update/index.blade.php'));
+
+        $this->assertStringContainsString("admin/update.docker.title", $blade);
+        $this->assertStringContainsString("admin/update.requirements.title", $blade);
+        $this->assertStringContainsString("@if(\$selfUpdateEnabled && \$isUpdateAvailable && \$release)", $blade);
+    }
 }
